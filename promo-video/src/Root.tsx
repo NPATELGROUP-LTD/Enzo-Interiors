@@ -4,6 +4,7 @@ import { Launch, LAUNCH } from "./compositions/Launch";
 import { FeedPoster, ReelCover } from "./compositions/Stills";
 import { STORY, StoryTeaser } from "./compositions/StoryTeaser";
 import { FPS } from "./brand/tokens";
+import { FilmReel, FilmWide, REEL_FRAMES, WIDE_FRAMES } from "./film/Film";
 import { KINETIC_DURATION, KINETIC_LONG_DURATION, KineticCover, KineticReel, KineticReelLong } from "./kinetic/KineticReel";
 import { defaultKineticProps, defaultLaunchProps, type LaunchProps, launchSchema, kineticSchema } from "./props";
 
@@ -14,6 +15,11 @@ const LaunchFeed = (props: LaunchProps) => <Launch format="feed" {...props} />;
 export function RemotionRoot() {
   return (
     <>
+      {/* The launch film: the live site, a booking and the client portal, from local mock data. */}
+      <Folder name="Film">
+        <Composition id="FilmReel" component={FilmReel} durationInFrames={REEL_FRAMES} fps={FPS} width={1080} height={1920} />
+        <Composition id="FilmWide" component={FilmWide} durationInFrames={WIDE_FRAMES} fps={FPS} width={1920} height={1080} />
+      </Folder>
       {/* The kinetic cut, in the style of NPATEL Group's reel, with its soundtrack. */}
       <Folder name="Kinetic">
         <Composition

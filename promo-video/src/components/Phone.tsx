@@ -33,16 +33,17 @@ const NAV_CHIPS = [
   { x: 325, y: 16, w: 49, h: 48 },
 ] as const;
 
-export function phoneSize(width: number) {
+/** `cssH`: the screen's height in CSS px — taller when a status bar sits above a full capture. */
+export function phoneSize(width: number, cssH: number = CSS_H) {
   const bezel = width * 0.034;
   const screenW = width - bezel * 2;
   const s = screenW / CSS_W;
-  const screenH = CSS_H * s;
+  const screenH = cssH * s;
   return { width, height: screenH + bezel * 2, bezel, screenW, screenH, s };
 }
 
-export function PhoneFrame({ width, children }: { width: number; children: ReactNode }) {
-  const { height, bezel, screenW, screenH, s } = phoneSize(width);
+export function PhoneFrame({ width, cssH, children }: { width: number; cssH?: number; children: ReactNode }) {
+  const { height, bezel, screenW, screenH, s } = phoneSize(width, cssH);
   const outerR = width * 0.155;
   return (
     <div style={{ position: "relative", width, height }}>
@@ -108,7 +109,7 @@ export function PhoneFrame({ width, children }: { width: number; children: React
   );
 }
 
-function StatusBar({ s, ink }: { s: number; ink: "light" | "dark" }) {
+export function StatusBar({ s, ink }: { s: number; ink: "light" | "dark" }) {
   const fg = ink === "light" ? "#ffffff" : "#111111";
   return (
     <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: STATUS_H * s, color: fg }}>

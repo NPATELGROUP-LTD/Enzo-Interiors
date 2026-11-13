@@ -27,6 +27,49 @@ real captures of the new pages.
 All videos are H.264, 30 fps, BT.709 colour, and made from a high-quality
 master (CRF 16) so they survive Instagram's re-encode.
 
+## The launch film (the site is live)
+
+A co-branded film for the launch post with Enzo, the collab with NPATEL Group:
+Enzo × NPATEL, "A new website is live." word by word, the address typed in
+and the field morphing into the device, the site on a drop (posed in 3D,
+services popping off it), a cover flow through the pages, a consultation
+booked tap by tap, the site's Fitted Run into the client portal (cards
+lifting off, progress counting up, a design approved, invoices, documents),
+a wall of every screen, and a close on Enzo's address with NPATEL's logo.
+Every screen is a real capture of the local stack with mock data. The music
+is original, written in code (`scripts/compose-music.mjs`: melodic house,
+120 BPM, A minor, a snare-roll build and two drops), so it is cleared for
+both accounts. An NCS track would need NCS's commercial licence for a brand
+promo; a licensed file can replace `public/film/music-*.wav` if its beat
+grid is 120 BPM from the first frame.
+
+| File (`npm run render:film`) | Size | Length | Post it as |
+|---|---|---|---|
+| `out/enzo-launch-film-9x16.mp4` | 1080×1920 | 37.5 s, with music | The collab Reel |
+| `out/enzo-launch-film-16x9.mp4` | 1920×1080 | 41.5 s, with music | LinkedIn, YouTube, the NPATEL site |
+
+Code: `src/film/`. `timeline.json` is the bar map both the film and the
+music read (change a section's bars there and both follow); `Film.tsx` the
+scenes for both layouts; `motion.tsx` springs, 3D poses, motion blur,
+kinetic words, chips, cover flow and the wall; `kit.tsx` devices, touches,
+the cursor and lifted cards. NPATEL's logo is in `public/npatel/`, trimmed
+and tinted from the brand pack (cream and forest).
+
+**Re-capturing the screens** (only when the site or portal changes). Never
+from production: the script refuses anything but localhost.
+
+1. Repo root: `docker compose up -d --build --wait`, then
+   `docker compose run --rm -e MOCK_PASSWORD=<pw> seed npm run mock:seed`.
+2. Admin › Settings › Pages: switch on About, Services, Portfolio, Booking.
+3. Optional, for cleaner names on screen (mock rows only; `mock:seed`
+   writes them back): rename the mock staff without "(mock)" and the mock
+   invoice numbers from `MOCK-` to `INV-2026-`.
+4. Here: `MOCK_PASSWORD=<pw> npm run capture-film` (Edge is used unless
+   `PW_CHANNEL=chromium`). It makes one real booking per device as Sarah
+   Jones and accepts the portal terms for her. Delete those bookings after,
+   and if it says "Too many attempts", the local booking rate limit is full:
+   wait 15 minutes.
+
 ## The kinetic cut
 
 The reference reel's shape is problem → fix → proof → call to action, with
@@ -226,9 +269,12 @@ src/
   compositions/ Launch (Reel + Feed), StoryTeaser, Stills, Soundtrack
   layout.ts     where everything sits in 9:16 and 4:5
   props.ts      the editable words
+  film/         the launch film: kit, scenes, Reel (9:16), Wide (16:9)
 scripts/
   sync-assets.mjs    copies logo, photos and room frames from apps/api/seed-media
   capture-site.mjs   captures the site's pages for the phone
+  capture-film.mjs   captures site, booking and portal for the launch film
+  compose-music.mjs  writes the launch film's music and sounds
 public/site/         the captures (committed)
 public/audio/        the kinetic cut's soundtrack (committed)
 ```

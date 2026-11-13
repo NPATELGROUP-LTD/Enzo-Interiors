@@ -1,0 +1,20 @@
+{
+  "bpm": 120,
+  "fps": 30,
+  "tailFrames": 45,
+  "cuts": {
+    "reel": [["open", 2], ["address", 2], ["home", 2], ["pages", 1], ["booking", 3], ["run", 1], ["portal", 4], ["wall", 1], ["end", 2]],
+    "wide": [["open", 2], ["address", 2], ["home", 2], ["pages", 3], ["booking", 3], ["run", 1], ["portal", 4], ["wall", 1], ["end", 2]]
+  },
+  "music": {
+    "open": "intro",
+    "address": "build",
+    "home": "drop",
+    "pages": "drop",
+    "booking": "drop",
+    "run": "break",
+    "portal": "drop2",
+    "wall": "drop2",
+    "end": "outro"
+  }
+}

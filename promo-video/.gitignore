@@ -7,3 +7,8 @@ out/
 public/brand/
 public/photos/
 public/frames/
+
+# Written by scripts/compose-music.mjs (npm run compose-music), which
+# render:film runs first: the music is code, so the code is what is kept.
+public/film/*.wav
+public/film/sfx/

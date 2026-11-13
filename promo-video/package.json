@@ -2,7 +2,7 @@
   "name": "@enzo-interiors/promo-video",
   "version": "0.0.1",
   "private": true,
-  "description": "Enzo Interiors — \"new website launching soon\" Instagram videos (Remotion)",
+  "description": "Enzo Interiors \u00e2\u20ac\u201d \"new website launching soon\" Instagram videos (Remotion)",
   "type": "module",
   "scripts": {
     "sync-assets": "node scripts/sync-assets.mjs",
@@ -16,7 +16,10 @@
     "render:feed": "node scripts/sync-assets.mjs && remotion render LaunchFeed out/enzo-launch-feed-4x5.mp4",
     "render:story": "node scripts/sync-assets.mjs && remotion render LaunchStory out/enzo-launch-story-9x16.mp4",
     "render:stills": "node scripts/sync-assets.mjs && remotion still ReelCover out/enzo-reel-cover-9x16.png && remotion still FeedPoster out/enzo-feed-poster-4x5.png",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "compose-music": "node scripts/compose-music.mjs",
+    "capture-film": "node scripts/capture-film.mjs",
+    "render:film": "node scripts/sync-assets.mjs && node scripts/compose-music.mjs && remotion render FilmReel out/enzo-launch-film-9x16.mp4 && remotion render FilmWide out/enzo-launch-film-16x9.mp4"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
