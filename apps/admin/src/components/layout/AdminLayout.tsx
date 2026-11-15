@@ -474,7 +474,7 @@ export function AdminLayout() {
   const toast = useToast();
   const { isAdmin, isInfra, logout, can } = useAuth();
   // Settings: an Admin has every pane, an Infra manager the ones that run the platform.
-  const canSettings = isAdmin;
+  const canSettings = isAdmin || isInfra;
   const canSeeClients = can(...CLIENT_ROLES);
   const canCms = can(...CMS_ROLES);
   // Mail is in the menu only once the server has Google's keys for it.
