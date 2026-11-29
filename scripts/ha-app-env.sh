@@ -20,9 +20,11 @@ get() { # get KEY FILE
 # or lock out two-step sign-in.
 APP_SECRETS="$HA_DIR/app-secrets.env"
 if [ ! -f "$APP_SECRETS" ]; then
-  for k in JWT_SECRET APP_ENCRYPTION_KEY REVALIDATE_SECRET ALERT_SHARED_SECRET ADMIN_PASSWORD; do
+  for k in JWT_SECRET REVALIDATE_SECRET ALERT_SHARED_SECRET ADMIN_PASSWORD; do
     echo "$k=$(openssl rand -hex 32)"
   done > "$APP_SECRETS"
+  # The API wants exactly 32 bytes in base64, not hex.
+  echo "APP_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$APP_SECRETS"
 fi
 
 REDIS_PASSWORD=$(get REDIS_PASSWORD "$HA_DIR/secrets.env")

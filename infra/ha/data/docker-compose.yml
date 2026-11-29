@@ -47,7 +47,8 @@ services:
     depends_on: [etcd]
     stop_grace_period: 60s
     volumes:
-      - pg-data:/var/lib/postgresql/data
+      # A new volume per major version: the old one stays untouched for rollback.
+      - pg18-data:/var/lib/postgresql
       # Patroni sees its own certificate, never etcd's key.
       - ${CERT_DIR:-../certs/out}/${NODE_NAME}/ca.crt:/certs/ca.crt:ro
       - ${CERT_DIR:-../certs/out}/${NODE_NAME}/patroni.crt:/certs/patroni.crt:ro
@@ -64,7 +65,7 @@ services:
       PATRONI_RESTAPI_PASSWORD: ${PATRONI_REST_PASSWORD:?}
       PATRONI_POSTGRESQL_LISTEN: ${NODE_IP}:5432
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_IP}:5432
-      PATRONI_POSTGRESQL_DATA_DIR: /var/lib/postgresql/data/pgdata
+      PATRONI_POSTGRESQL_DATA_DIR: /var/lib/postgresql/pgdata
       PATRONI_ETCD3_HOSTS: ${DATA1_IP}:2379,${DATA2_IP}:2379,${WITNESS_IP}:2379
       PATRONI_ETCD3_USERNAME: patroni
       PATRONI_ETCD3_PASSWORD: ${ETCD_PATRONI_PASSWORD:?}
@@ -133,7 +134,7 @@ services:
 
 volumes:
   etcd-data:
-  pg-data:
+  pg18-data:
   redis-data:
   sentinel-data:
   minio-data:

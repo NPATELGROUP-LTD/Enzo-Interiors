@@ -33,5 +33,5 @@ runs in production yet. Three machines on a private link (VLAN or WireGuard):
 
 - **Backups:** `archive_mode` is off and pgBackRest is installed but unconfigured. It needs the off-site repo (UK/EU; add the provider to `lib/legal.ts`). Until then use `pg_dump` for rehearsal only.
 - **TLS on Redis, MinIO and Postgres traffic:** the private link (WireGuard or isolated VLAN) is the protection; etcd has TLS with client certs. Add TLS to the rest if the link is not encrypted.
-- **Image pins:** `postgres:16` and the PGDG `patroni` package are unpinned; pin the versions that pass the break tests.
+- **Image pins:** `postgres:18` and the PGDG `patroni` package are unpinned; pin the versions that pass the break tests.
 - MinIO image is the same `bitnamilegacy` release as production; its licence/support status is an open item.
