@@ -14,7 +14,7 @@
 #    only node 1 runs it (COMPOSE_PROFILES=seed there). The API image still runs
 #    `prisma migrate deploy` on start on both nodes; Prisma takes a database
 #    lock and migrations only ever add, so that is safe and needs no change.
-#  - All mail goes to Mailpit; GOOGLE_* and VAPID_* are never passed (off).
+#  - Mail goes to Mailpit, and GOOGLE_* / VAPID_* are off, unless .env sets them.
 #
 # Change docker-compose.yml, docker-compose.preprod.yml and this file together
 # when a service's environment changes.
@@ -98,11 +98,22 @@ services:
       # cloudflared is the one hop in front of the API.
       TRUST_PROXY: ${TRUST_PROXY:-1}
       TRUST_CLOUDFLARE: 'true'
-      # Mail never leaves: Mailpit catches it. GOOGLE_* and VAPID_* stay unset.
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
-      SMTP_SECURE: 'false'
+      # Mail goes to Mailpit and Google/push are off unless the node's .env sets them.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-Enzo HA test <no-reply@localhost>}
+      ALERT_FROM: ${ALERT_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_AUTH_REDIRECT_URI: ${GOOGLE_AUTH_REDIRECT_URI:-}
+      GOOGLE_CALENDAR_REDIRECT_URI: ${GOOGLE_CALENDAR_REDIRECT_URI:-}
+      GOOGLE_GMAIL_REDIRECT_URI: ${GOOGLE_GMAIL_REDIRECT_URI:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       ALERT_TO: ${ALERT_TO:-}
       ALERT_SHARED_SECRET: ${ALERT_SHARED_SECRET:-}
       RELEASE: ${SOURCE_COMMIT:-}
