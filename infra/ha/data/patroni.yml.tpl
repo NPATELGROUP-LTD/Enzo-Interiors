@@ -6,8 +6,8 @@ namespace: /enzo/
 etcd3:
   protocol: https
   cacert: /certs/ca.crt
-  cert: /certs/node.crt
-  key: /certs/node.key
+  cert: /certs/patroni.crt
+  key: /certs/patroni.key
 
 restapi: {}
   # Bound to the node's private address by PATRONI_RESTAPI_LISTEN (compose). Plain
@@ -41,18 +41,22 @@ bootstrap:
     - encoding: UTF8
     - data-checksums
   pg_hba:
-    - local all all trust
+    - local all all scram-sha-256
     - host all all 127.0.0.1/32 scram-sha-256
     - host replication replicator __PRIVATE_CIDR__ scram-sha-256
     - host all all __PRIVATE_CIDR__ scram-sha-256
+    # The apps on the same node reach Postgres from Docker's own range.
+    - host all all 172.16.0.0/12 scram-sha-256
   post_bootstrap: /usr/local/bin/post_bootstrap.sh
 
 postgresql:
   pg_hba:
-    - local all all trust
+    - local all all scram-sha-256
     - host all all 127.0.0.1/32 scram-sha-256
     - host replication replicator __PRIVATE_CIDR__ scram-sha-256
     - host all all __PRIVATE_CIDR__ scram-sha-256
+    # The apps on the same node reach Postgres from Docker's own range.
+    - host all all 172.16.0.0/12 scram-sha-256
 
 tags:
   nofailover: false

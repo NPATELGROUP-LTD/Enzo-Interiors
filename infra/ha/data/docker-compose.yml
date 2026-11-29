@@ -24,7 +24,9 @@ x-etcd: &etcd
     ETCD_INITIAL_CLUSTER: ha-data-1=https://${DATA1_IP:?}:2380,ha-data-2=https://${DATA2_IP:?}:2380,ha-witness=https://${WITNESS_IP:?}:2380
     ETCD_INITIAL_CLUSTER_TOKEN: enzo-ha
     ETCD_CLIENT_CERT_AUTH: "true"
-    ETCD_TRUSTED_CA_FILE: /certs/ca.crt
+    # Clients: the etcd CA and Patroni's own CA. Peers: the etcd CA only, so
+    # Patroni's certificate can never join as a member.
+    ETCD_TRUSTED_CA_FILE: /certs/client-ca.crt
     ETCD_CERT_FILE: /certs/node.crt
     ETCD_KEY_FILE: /certs/node.key
     ETCD_PEER_CLIENT_CERT_AUTH: "true"
@@ -46,7 +48,10 @@ services:
     stop_grace_period: 60s
     volumes:
       - pg-data:/var/lib/postgresql/data
-      - ${CERT_DIR:-../certs/out}/${NODE_NAME}:/certs:ro
+      # Patroni sees its own certificate, never etcd's key.
+      - ${CERT_DIR:-../certs/out}/${NODE_NAME}/ca.crt:/certs/ca.crt:ro
+      - ${CERT_DIR:-../certs/out}/${NODE_NAME}/patroni.crt:/certs/patroni.crt:ro
+      - ${CERT_DIR:-../certs/out}/${NODE_NAME}/patroni.key:/certs/patroni.key:ro
     environment:
       PRIVATE_CIDR: ${PRIVATE_CIDR:?}
       APP_DB_USER: ${APP_DB_USER:?}
@@ -61,6 +66,8 @@ services:
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_IP}:5432
       PATRONI_POSTGRESQL_DATA_DIR: /var/lib/postgresql/data/pgdata
       PATRONI_ETCD3_HOSTS: ${DATA1_IP}:2379,${DATA2_IP}:2379,${WITNESS_IP}:2379
+      PATRONI_ETCD3_USERNAME: patroni
+      PATRONI_ETCD3_PASSWORD: ${ETCD_PATRONI_PASSWORD:?}
       PATRONI_SUPERUSER_USERNAME: postgres
       PATRONI_SUPERUSER_PASSWORD: ${PG_SUPERUSER_PASSWORD:?}
       PATRONI_REPLICATION_USERNAME: replicator
@@ -101,6 +108,7 @@ services:
       NODE_IP: ${NODE_IP}
       DATA1_IP: ${DATA1_IP}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      SENTINEL_PASSWORD: ${SENTINEL_PASSWORD:?}
 
   # Same release as production. Bridge network, published on the private
   # address only. Each node has its own root login; the app uses a replicated
