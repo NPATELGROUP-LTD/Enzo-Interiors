@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pulls the newest published release onto this app node. Run by enzo-deploy.timer, as root.
+# Pulls the newest published release (scripts/ha-publish.sh) onto this app node. Run by enzo-deploy.timer, as root.
 # One node at a time (a lock in the shared Redis); the node leaves the tunnel while it
 # restarts; a release that does not come up healthy is rolled back and not tried again.
 # Only images are deployed: docker-compose.ha.yml and haproxy.cfg are copied by hand,
