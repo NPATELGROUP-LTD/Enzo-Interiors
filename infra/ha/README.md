@@ -31,7 +31,7 @@ runs in production yet. Three machines on a private link (VLAN or WireGuard):
 
 ## Not done yet (deliberate)
 
-- **Backups:** encrypted, off-site (Cloudflare R2, EU): the database with pgBackRest and WAL archiving, the files with rclone. `data/backup.env.example`, `data/backup.sh` (daily timer), `data/restore-test.sh`. Kept 30 days. Add Cloudflare as the backup provider in `lib/legal.ts` before cutover.
+- **Backups:** encrypted, off-site (Cloudflare R2, EU): the database with pgBackRest and WAL archiving, the files with rclone. `data/backup.env.example`, `data/backup.sh` (daily timer), `data/restore-test.sh`. Kept 30 days. Real recovery: `data/recover.sh`.
 - **TLS on Redis, MinIO and Postgres traffic:** the private link (WireGuard or isolated VLAN) is the protection; etcd has TLS with client certs. Add TLS to the rest if the link is not encrypted.
 - **Image pins:** `postgres:18` and the PGDG `patroni` package are unpinned; pin the versions that pass the break tests.
 - MinIO image is the same `bitnamilegacy` release as production; its licence/support status is an open item.

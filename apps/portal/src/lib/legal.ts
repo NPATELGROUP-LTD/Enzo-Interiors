@@ -32,7 +32,7 @@ export const COMPANY = {
 };
 
 export const APP_NAME = 'Enzo Interiors client portal';
-export const UPDATED = '31 October 2026';
+export const UPDATED = '30 November 2026';
 /** What a client accepts. Keep in step with PORTAL_TERMS_VERSION in apps/api/src/modules/auth/terms.ts: the API refuses any other. */
 export const TERMS_VERSION = '2026-10-31';
 
@@ -126,11 +126,11 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
           'Providers that act for us:',
           [
             'Zoho, which sends our email: invitations (with your first password), password links and the updates you choose. Emails about messages never include the message text.',
-            'Cloudflare, which carries the traffic between your browser and our servers, so it handles your IP address and the data in transit.',
+            'Cloudflare, which carries the traffic between your browser and our servers, so it handles your IP address and the data in transit. It also stores our backups, which we encrypt before they are sent, so it cannot read them.',
             'Your browser’s push service (Apple, Google, Microsoft or Mozilla), which delivers notifications, only if you turn them on.',
             'Google Fonts: the portal loads its typeface from Google, which receives your IP address and browser details when a page opens.',
           ],
-          'Our servers and backups are in the United Kingdom. Some providers above can handle data outside the UK. Where they do, the transfer has to be covered by a safeguard that UK law accepts.',
+          'Our servers are in the United Kingdom and the encrypted backups are in the European Union. Some providers above can handle data outside the UK. Where they do, the transfer has to be covered by a safeguard that UK law accepts.',
           'We do not sell your information. We share it where the law requires.',
         ],
       },
@@ -146,7 +146,7 @@ export const LEGAL: Record<LegalKind, LegalDoc> = {
             'The record that you accepted the terms: 6 years after your project is completed, with your other records.',
             'The security record of sign-ins and requests, with the IP addresses in it: 90 days, then deleted.',
             'A room you designed on our website: 12 months after you sent it, then deleted, unless we made you a quote from it or you became a client.',
-            'Backups roll over on a schedule, so deleted information drops out as they are replaced.',
+            'Backups are replaced on a rolling basis, so deleted information drops out of them within about six weeks.',
           ],
         ],
       },
