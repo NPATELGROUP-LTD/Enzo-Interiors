@@ -34,3 +34,6 @@ Thumbs.db
 # HA pre-prod: generated certificates and per-VM env, never committed
 infra/ha/certs/out/
 infra/ha/data/.env
+
+# HA off-site backup keys
+backup.env

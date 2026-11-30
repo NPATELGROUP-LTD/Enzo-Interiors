@@ -35,7 +35,8 @@ bootstrap:
         max_replication_slots: 10
         max_connections: 200
         synchronous_commit: "on"
-        # Off until the off-site pgBackRest repo is chosen (README, "Backups").
+        # Off at bootstrap; switched on with `patronictl edit-config` once
+        # backup.env is on both data nodes (README, "Backups").
         archive_mode: "off"
   initdb:
     - encoding: UTF8

@@ -46,6 +46,10 @@ services:
     profiles: [data]
     depends_on: [etcd]
     stop_grace_period: 60s
+    # Off-site backup settings (data VMs); absent = no backups (backup.env.example).
+    env_file:
+      - path: ./backup.env
+        required: false
     volumes:
       # A new volume per major version: the old one stays untouched for rollback.
       - pg18-data:/var/lib/postgresql
