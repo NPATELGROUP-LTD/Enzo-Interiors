@@ -9,9 +9,9 @@ cd "$(dirname "$0")/.."
 BRANCH=${BRANCH:-ha-prod}
 REGISTRY=${REGISTRY:-ghcr.io/npatelgroup-ltd}
 # Baked into the web, admin and portal bundles. At cutover, change these and BRANCH.
-API_URL=${API_URL:-https://enzo-ha-api.enzointeriors.co.uk}
-WEB_URL=${WEB_URL:-https://enzo-ha-web.enzointeriors.co.uk}
-MEDIA_URL=${MEDIA_URL:-https://enzo-ha-media.enzointeriors.co.uk/enzo-public}
+API_URL=${API_URL:-https://api.enzointeriors.co.uk}
+WEB_URL=${WEB_URL:-https://www.enzointeriors.co.uk}
+MEDIA_URL=${MEDIA_URL:-https://media.enzointeriors.co.uk/enzo-public}
 DRY_RUN=${DRY_RUN:-}
 PG=ha-publish-pg
 MINIO=ha-publish-minio
