@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ErrorState, LoadingState, PaneHeader, StatusTag } from '@/components/ui';
+import { ErrorState, LoadingState, StatusTag } from '@/components/ui';
 import { useQuery } from '@/hooks/useApi';
 
 /* The shape apps/api/src/modules/infra/cluster.ts serves: counts, offsets and "Node 1/2" labels. */
@@ -131,8 +131,8 @@ function Link({ from, to, ok, busy, note }: { from: string; to: string; ok: bool
   );
 }
 
-/** Settings › Cluster (Infra manager): load per API copy, and how far the second Postgres, Redis and MinIO have caught up. Read-only, and it refreshes itself. */
-export function Cluster({ compact = false }: { compact?: boolean }) {
+/** The Cluster card on the Infra manager's Dashboard (its only home; there is no Settings pane): load per API copy, and how far the second Postgres, Redis and MinIO have caught up. Read-only, and it refreshes itself. */
+export function Cluster() {
   const query = useQuery<Cluster>('/infra/cluster');
   const data = query.data;
   const series = useRef(new Map<string, number[]>());
@@ -156,7 +156,8 @@ export function Cluster({ compact = false }: { compact?: boolean }) {
   if (!data.enabled) {
     return (
       <div className="max-w-3xl">
-        <PaneHeader title="Cluster" help="This server runs on its own, so there is no second copy to compare." />
+        <h2 className="text-lg font-semibold tracking-tight text-ink">Cluster</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-muted">This server runs on its own, so there is no second copy to compare.</p>
       </div>
     );
   }
@@ -209,15 +210,17 @@ export function Cluster({ compact = false }: { compact?: boolean }) {
   );
 
   return (
-    <div className={compact ? '' : 'max-w-5xl'}>
+    <div>
       <style>{`@media (prefers-reduced-motion: no-preference){@keyframes cl-flow{to{stroke-dashoffset:-24}}.cl-flow{animation:cl-flow 1s linear infinite}@keyframes cl-live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--success) 55%,transparent)}100%{box-shadow:0 0 0 8px transparent}}.cl-live{animation:cl-live 1.6s ease-out infinite}}`}</style>
-      {compact ? (
-        <div className="flex justify-end">{liveTag}</div>
-      ) : (
-        <PaneHeader title="Cluster" help="Which copy of the site is doing what, and how far the second database, cache and file store have caught up. Counts only; nothing from a client." action={liveTag} />
-      )}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">Cluster</h2>
+          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-muted">Which copy of the site is doing what, and how far the second database, cache and file store have caught up. Counts only; nothing from a client.</p>
+        </div>
+        {liveTag}
+      </header>
 
-      <div className={`${compact ? 'mt-2' : 'mt-6'} grid grid-cols-2 gap-3 lg:grid-cols-4`}>
+      <div className={`mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4`}>
         {[
           { label: 'Site copies', value: `${upCount} of ${instances.length} up`, ok: instances.length > 0 && upCount === instances.length },
           { label: 'Database', value: !data.postgres.reachable ? 'No answer' : state(pgDown, pgBehind, 'In sync'), ok: data.postgres.reachable && !pgDown && !pgBehind },
@@ -270,7 +273,7 @@ export function Cluster({ compact = false }: { compact?: boolean }) {
         )}
       </Panel>
 
-      <div className={compact ? 'grid items-start gap-x-5 lg:grid-cols-2' : undefined}>
+      <div className="grid items-start gap-x-5 lg:grid-cols-2">
       <Panel title="Database (PostgreSQL)">
         <div className={`${CARD} space-y-4`}>
           {data.postgres.reachable ? (
@@ -391,7 +394,7 @@ export function Cluster({ compact = false }: { compact?: boolean }) {
         </div>
       </Panel>
 
-      <p className={`${compact ? 'mt-6' : 'mt-10'} text-xs text-ink-muted`}>This page refreshes itself every few seconds while it is open. A returning node shows how far behind it is; the time left is worked out from the last few readings, so it appears once the gap has started to shrink. The graphs start when you open the page.</p>
+      <p className={`mt-6 text-xs text-ink-muted`}>This page refreshes itself every few seconds while it is open. A returning node shows how far behind it is; the time left is worked out from the last few readings, so it appears once the gap has started to shrink. The graphs start when you open the page.</p>
     </div>
   );
 }

@@ -50,6 +50,8 @@ interface Result {
 
 export interface PaletteActions {
   isAdmin: boolean;
+  /** Infra manager: the Dashboard and its own Settings panes only. */
+  isInfra: boolean;
   /** May open the CRM: clients and projects (Admin, Designer). */
   clients: boolean;
   /** May open the CMS (Admin, Editor). */
@@ -245,15 +247,20 @@ export function SearchPalette({ actions }: { actions: PaletteActions }) {
         ? [
             { id: 'enquiries', group: 'Go to', label: 'Enquiries', detail: 'Messages from the website’s forms', Icon: EnvelopeSimple, run: go('/enquiries') },
             { id: 'bookings', group: 'Go to', label: 'Bookings', detail: 'Consultations, new booking', Icon: CalendarCheck, run: go('/bookings') },
-            ...settingsSections(false).map((row) => ({
-              id: `settings-${row.id}`,
-              group: 'Settings',
-              label: `Settings › ${row.label}`,
-              detail: row.detail,
-              Icon: row.Icon,
-              run: go(`/settings/${row.id}`),
-            })),
           ]
+        : []),
+      ...(actions.isInfra
+        ? [{ id: 'dashboard', group: 'Go to', label: 'Dashboard', detail: 'How the platform is doing right now', Icon: Gauge, run: go('/') }]
+        : []),
+      ...(actions.isAdmin || actions.isInfra
+        ? settingsSections(actions.isInfra).map((row) => ({
+            id: `settings-${row.id}`,
+            group: 'Settings',
+            label: `Settings › ${row.label}`,
+            detail: row.detail,
+            Icon: row.Icon,
+            run: go(`/settings/${row.id}`),
+          }))
         : []),
       { id: 'account', group: 'Go to', label: 'Account settings', detail: 'Your name, password, appearance', Icon: UserCircle, run: go('/account') },
       ...(actions.isAdmin && actions.unpublished > 0
@@ -390,7 +397,7 @@ export function SearchPalette({ actions }: { actions: PaletteActions }) {
               setOpen(true);
             }}
             onKeyDown={(event) => (event.key === 'Escape' ? onClose() : onKeyDown(event))}
-            placeholder="Search clients, projects, pages…"
+            placeholder={actions.isInfra ? 'Search settings…' : 'Search clients, projects, pages…'}
             aria-label={`Search (${MODIFIER} K)`}
             role="combobox"
             aria-expanded={open}
@@ -416,7 +423,7 @@ export function SearchPalette({ actions }: { actions: PaletteActions }) {
           >
             {results.length === 0 ? (
               <li className="px-3 py-6 text-center text-sm text-ink-muted">
-                {query.trim().length >= 2 && hits === null
+                {query.trim().length >= 2 && actions.cms && hits === null
                   ? 'Searching…'
                   : failed
                     ? 'Could not search the content just now. Try again in a moment.'

@@ -105,7 +105,7 @@ export function Health() {
         ) : (
           <SettingsRow label="File storage is not set up on this server" />
         )}
-        <SettingsRow label="Disk space on the server" help="Not visible from here. Coolify warns you when it passes your limit." />
+        <SettingsRow label="Disk space on the server" help="Not visible from here. Check it on the servers themselves." />
       </SettingsGroup>
 
       <SettingsGroup title="Cache">

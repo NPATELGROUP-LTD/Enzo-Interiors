@@ -25,6 +25,7 @@ import {
 } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -45,7 +46,7 @@ import { useAuth } from '@/lib/auth';
 import { disconnectSocket } from '@/lib/socket';
 import { useTheme } from '@/lib/theme';
 import { useUnreadCount } from '@/hooks/useUnreadCount';
-import { SETTINGS_SECTIONS, settingsSections } from '@/pages/SiteSettings';
+import { SETTINGS_SECTIONS, settingsGroups, settingsSections } from '@/pages/SiteSettings';
 import type { CmsCollection, CmsOverview } from '@/types/cms';
 
 import type { BarPage } from './BottomBar';
@@ -365,14 +366,22 @@ export const INVOICE_VIEWS = [
   { id: 'paid', label: 'Paid' },
 ] as const;
 
-/** Settings: each pane, as in its sidebar. */
+/** Settings: each pane under its group's name, as in its sidebar. */
 function SettingsMenu() {
   const { isInfra } = useAuth();
   return (
     <MenuBarMenu id="settings-menu" label="Settings" to="/settings">
       {(close) =>
-        settingsSections(isInfra).map(({ id, label, Icon }) => (
-          <MenuItem key={id} to={`/settings/${id}`} label={label} Icon={Icon} onChoose={close} />
+        settingsGroups(isInfra).map((group, index) => (
+          <Fragment key={group.id}>
+            {index > 0 ? <Separator /> : null}
+            <div role="presentation" className="px-2 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              {group.label}
+            </div>
+            {group.sections.map(({ id, label, Icon }) => (
+              <MenuItem key={id} to={`/settings/${id}`} label={label} Icon={Icon} onChoose={close} />
+            ))}
+          </Fragment>
         ))
       }
     </MenuBarMenu>
@@ -536,7 +545,13 @@ export function AdminLayout() {
   // /team itself is staff chat (it wins the route); /team/<slug> is the CMS's team entry.
   const onWebsite = at('/cms') || SECTIONS.some(({ to }) => at(to) && pathname !== '/team');
   const website = canCms ? [{ ...page('/cms', 'Website', Browsers), active: onWebsite }] : [];
-  const settings = canSettings ? [page('/settings', 'Settings', GearSix)] : [];
+  // An Infra manager's phone bar carries the panes reached for most; Settings holds the rest.
+  const infraShortcuts = isInfra
+    ? settingsSections(true).filter(({ id }) => ['health', 'alerts', 'users'].includes(id)).map(({ id, label, Icon }) => page(`/settings/${id}`, label, Icon))
+    : [];
+  const settings = canSettings
+    ? [...infraShortcuts, { ...page('/settings', 'Settings', GearSix), active: at('/settings') && !infraShortcuts.some((entry) => entry.active) }]
+    : [];
   // The bottom bar (below lg) leads with the four reached for most on a phone; the rest follow in menu order.
   const all = [...home, ...inbox, ...work, ...website, ...settings];
   const first = ['/', '/projects', '/clients', '/bookings'];
@@ -552,7 +567,7 @@ export function AdminLayout() {
     <Desktop
       appName="Enzo Interiors"
       pages={pages}
-      search={<SearchPalette actions={{ isAdmin, clients: canSeeClients, cms: canCms, unpublished, publishAll: () => void publishAll(), toggleTheme, signOut: logout }} />}
+      search={<SearchPalette actions={{ isAdmin, isInfra, clients: canSeeClients, cms: canCms, unpublished, publishAll: () => void publishAll(), toggleTheme, signOut: logout }} />}
       settingsTo={canSettings ? '/settings' : '/account'}
       menus={
         <>

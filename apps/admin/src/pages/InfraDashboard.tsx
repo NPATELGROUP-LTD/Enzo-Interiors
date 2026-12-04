@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom';
-
 import { MetricCard, PageHeader } from '@/components/ui';
 import { useQuery } from '@/hooks/useApi';
 
@@ -15,17 +13,7 @@ interface Stats {
 
 const mb = (bytes: number) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`);
 
-/* Each pane has its own page under Settings; the dashboard only points at them. */
-const PAGES = [
-  ['health', 'Health'],
-  ['alerts', 'Alerts'],
-  ['website', 'Website'],
-  ['pages', 'Pages'],
-  ['users', 'Users'],
-  ['security', 'Security'],
-] as const;
-
-/** The Infra manager's landing page: the platform's figures and the live cluster. Everything else is its own Settings page. */
+/** The Infra manager's landing page: the platform's figures and the live cluster (its only home). The rest is under Settings. */
 export function InfraDashboard() {
   const stats = useQuery<Stats>('/infra/stats').data;
   const failing = stats ? stats.checks.filter((check) => !check.ok).length : 0;
@@ -33,7 +21,7 @@ export function InfraDashboard() {
 
   return (
     <div className="px-5 pb-16 pt-1 sm:px-8">
-      <PageHeader title="Dashboard" description="How the platform is doing, and everything that runs it." />
+      <PageHeader title="Dashboard" description="How the platform is doing right now." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           eyebrow="Checks needing attention"
@@ -60,16 +48,8 @@ export function InfraDashboard() {
         />
       </div>
 
-      <nav aria-label="Platform pages" className="mt-5 flex flex-wrap gap-2">
-        {PAGES.map(([id, label]) => (
-          <Link key={id} to={`/settings/${id}`} className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-surface-muted">
-            {label}
-          </Link>
-        ))}
-      </nav>
-
-      <section aria-label="Cluster" className="mt-5 rounded-card bg-surface p-5 shadow-soft sm:p-6">
-        <Cluster compact />
+      <section className="mt-5 rounded-card bg-surface p-5 shadow-soft sm:p-6">
+        <Cluster />
       </section>
     </div>
   );
