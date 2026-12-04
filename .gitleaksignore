@@ -1,0 +1,18 @@
+# Test values only (pre-prod / ha-preprod / ha-prod testing, never used live). Confirmed by the owner.
+0060288c9f7728abe38ca4728cf4d7aabdb0d311:scripts/ha-publish.sh:generic-api-key:71
+3e5032e02faac788ffc8ea35fe78d858cbfa57f7:scripts/demo/README.md:generic-api-key:28
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:10
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:11
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:15
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:19
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:6
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:8
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.coolify:generic-api-key:9
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:10
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:11
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:12
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:16
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:20
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:7
+4e9da53db6331321e072c545da8d6f5703fc4981:.env.preprod:generic-api-key:9
+c8425001406c52915099261c2717795399cf6cc3:scripts/demo/README.md:generic-api-key:28
