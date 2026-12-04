@@ -2,16 +2,48 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "mock-api",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["C:/Users/mrnee/AppData/Local/Temp/claude/D--NPATEL-GROUP-LTD-Projects-Enzo-Codebase/mock-api.js"],
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/web",
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/api",
+        "run",
+        "dev"
+      ],
       "port": 4000
     },
     {
-      "name": "web",
+      "name": "admin",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps/web", "run", "dev"],
-      "port": 3000
+      "runtimeArgs": [
+        "--prefix",
+        "apps/admin",
+        "run",
+        "dev"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/portal",
+        "run",
+        "dev"
+      ],
+      "port": 5175
     }
   ]
 }
