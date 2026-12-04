@@ -2,7 +2,7 @@ import { EnvelopeSimple, Plus } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import { useState, type FormEvent } from 'react';
 
-import { Button, ConfirmDialog, ErrorState, Input, Listbox, LoadingState, Modal, Select, Textarea } from '@/components/ui';
+import { Button, ConfirmDialog, ErrorState, Input, Listbox, LoadingState, Modal, PaneHeader, Select, Textarea } from '@/components/ui';
 import { useToast } from '@/components/ui/Toast';
 import { useQuery } from '@/hooks/useApi';
 import { ApiError, api } from '@/lib/api';
@@ -305,19 +305,19 @@ export function UsersSection() {
 
   return (
     <div>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-ink">Users</h2>
-          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink-muted">
-            {isInfra
-              ? 'Infra managers look after who can sign in. Admins run the business and ask you to remove another Admin. Editors change the website and Designers work the projects assigned to them.'
-              : 'Admins run the business. Editors change the website and send their changes to an Admin, who publishes them or sends them back. Designers work the projects assigned to them. To remove another Admin, ask an Infra manager.'}
-          </p>
-        </div>
-        <Button variant="primary" icon={<Plus size={16} />} onClick={() => setInviting(true)}>
-          Invite someone
-        </Button>
-      </header>
+      <PaneHeader
+        title="Users"
+        help={
+          isInfra
+            ? 'Infra managers look after who can sign in. Admins run the business and ask you to remove another Admin. Editors change the website and Designers work the projects assigned to them.'
+            : 'Admins run the business. Editors change the website and send their changes to an Admin, who publishes them or sends them back. Designers work the projects assigned to them. To remove another Admin, ask an Infra manager.'
+        }
+        action={
+          <Button variant="primary" icon={<Plus size={16} />} onClick={() => setInviting(true)}>
+            Invite someone
+          </Button>
+        }
+      />
 
       {isInfra && pending.length > 0 ? (
         <section aria-label="Waiting for you" className="mt-6 rounded-card border border-warning/40 bg-warning-bg/50 p-4">
