@@ -219,15 +219,32 @@ test('a Designer creates a project only for a client they can see, and gets the 
   assert.equal((await call('POST', '/projects', tokens.editor, { client_id: MINE.id, name: 'Nope', type: 'Kitchen' })).status, 403);
 });
 
-test('a Designer sees only projects they design or install, and changes only the stage and its note', async () => {
-  assert.deepEqual(ids(await json(await call('GET', '/projects', tokens.designer))), [P.designs, P.installs].sort());
+test('a Designer opens every project but changes only those they design or install, and only the stage and its note', async () => {
+  assert.deepEqual(ids(await json(await call('GET', '/projects', tokens.designer))), [P.designs, P.installs, P.hidden, P.other].sort());
 
-  for (const id of [P.hidden, P.other]) {
-    assert.equal((await call('GET', `/projects/${id}`, tokens.designer)).status, 404, id);
-    assert.equal((await call('GET', `/projects/${id}/detail`, tokens.designer)).status, 404, id);
-    assert.equal((await call('PUT', `/projects/${id}`, tokens.designer, { current_stage: 'x' })).status, 404, id);
-    assert.equal((await call('PATCH', `/projects/${id}/stage`, tokens.designer, { status: 'Design' })).status, 404, id);
+  // The list says which are theirs to change (the screens hide moving on the rest); a client is never told.
+  const flags = new Map((await json<Array<{ id: string; can_work: boolean }>>(await call('GET', '/projects', tokens.designer))).map((row) => [row.id, row.can_work]));
+  assert.deepEqual([P.designs, P.installs, P.hidden, P.other].map((id) => flags.get(id)), [true, true, false, false]);
+  assert.ok((await json<object[]>(await call('GET', '/projects', tokens.mine))).every((row) => !('can_work' in row)));
+
+  // A file on a project they are not on, to prove looking does not open its files.
+  const lookedAt = { id: `doc_look_${run}`, client_id: MINE.id, project_id: P.hidden, name: 'Not for them', type: 'Plan', size_bytes: 1, upload_date: new Date(), storage_url: 'secret/look.pdf', client_visible: false };
+  await prisma.documentRecord.create({ data: lookedAt });
+  try {
+    for (const id of [P.hidden, P.other]) {
+      assert.equal((await call('GET', `/projects/${id}`, tokens.designer)).status, 200, id);
+      const detail = await json<Detail>(await call('GET', `/projects/${id}/detail`, tokens.designer));
+      assert.deepEqual(detail.documents, [], `no files on ${id}`);
+      assert.deepEqual(detail.invoices, [], 'and never money');
+      // Seen but not theirs: refused, not hidden.
+      assert.equal((await call('PUT', `/projects/${id}`, tokens.designer, { current_stage: 'x' })).status, 403, id);
+      assert.equal((await call('PATCH', `/projects/${id}/stage`, tokens.designer, { status: 'Design' })).status, 403, id);
+    }
+    assert.deepEqual(ids((await json<Detail>(await call('GET', `/projects/${P.hidden}/detail`, tokens.admin))).documents as Array<{ id: string }>), [lookedAt.id], 'the Admin still sees it');
+  } finally {
+    await prisma.documentRecord.delete({ where: { id: lookedAt.id } });
   }
+  assert.equal((await call('GET', '/projects/does-not-exist', tokens.designer)).status, 404);
 
   await json(await call('PUT', `/projects/${P.designs}`, tokens.designer, { current_stage: 'Drawings out' }));
   // Progress follows the stage; nobody types it.

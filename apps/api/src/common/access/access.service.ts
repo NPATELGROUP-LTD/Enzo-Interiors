@@ -16,6 +16,9 @@ import { AuthPrincipal } from '../types/principal';
  *                       number per project) or, until the team backfill has run,
  *                       the legacy assigned_designer_id / assigned_installer_id,
  *                       and those projects' clients.
+ *   Designer (view)     every client and project, read-only. Working on one (edits,
+ *                       stage moves, uploads) stays with the projects they are on;
+ *                       files, client messages and money are never widened.
  *   Admin               everything.
  *   Anyone else         nothing (an Editor never reaches the CRM; this is the
  *                       floor if a route forgets its @Roles).
@@ -44,6 +47,19 @@ export class AccessService {
   /** Designer or Installer: sees assigned work only. */
   private isAssignable(principal: AuthPrincipal): boolean {
     return principal.kind === 'Staff' && (principal.role === 'Designer' || principal.role === 'Installer');
+  }
+
+  /** A Designer may open every client and project; working on one is still `projectScope`. */
+  viewsAll(principal: AuthPrincipal): boolean {
+    return principal.kind === 'Staff' && principal.role === 'Designer';
+  }
+
+  /**
+   * The projects this principal may OPEN (lists, detail, search). Wider than
+   * `projectScope` for a Designer only: every write, file and message still uses `projectScope`.
+   */
+  projectViewScope(principal: AuthPrincipal): Where<Project> {
+    return this.viewsAll(principal) ? {} : this.projectScope(principal);
   }
 
   /**
@@ -92,6 +108,17 @@ export class AccessService {
     const projects = await this.db.projects.findWhere(this.projectScope(principal));
     const looked = await this.db.clients.findWhere({ assigned_staff_id: principal.id });
     return new Set([...projects.map((project) => project.client_id), ...looked.map((client) => client.id)]);
+  }
+
+  /** The client ids this principal may OPEN: every client for a Designer, else `visibleClientIds`. */
+  async viewableClientIds(principal: AuthPrincipal): Promise<Set<string> | 'all'> {
+    return this.viewsAll(principal) ? 'all' : this.visibleClientIds(principal);
+  }
+
+  /** Read access to a client's page. Writes and messages keep `assertClientAccess`. */
+  async assertClientView(principal: AuthPrincipal, clientId: string): Promise<void> {
+    if (this.viewsAll(principal)) return;
+    await this.assertClientAccess(principal, clientId);
   }
 
   /** True when the principal may read/write records belonging to `clientId`. */
@@ -171,6 +198,27 @@ export class AccessService {
       throw new NotFoundException('Project not found');
     }
     return project;
+  }
+
+  /** `requireProject` for reading: a Designer opens any project. */
+  async requireProjectView(principal: AuthPrincipal, projectId: string): Promise<Project> {
+    const project = await this.db.projects.findById(projectId);
+    if (!project || !(this.viewsAll(principal) || (await this.canAccessProject(principal, project)))) {
+      throw new NotFoundException('Project not found');
+    }
+    return project;
+  }
+
+  /**
+   * `requireProject` for writing. A Designer who can open the project but is not on it
+   * is told so (403) rather than that it does not exist.
+   */
+  async requireProjectToWork(principal: AuthPrincipal, projectId: string): Promise<Project> {
+    const project = await this.db.projects.findById(projectId);
+    if (project && this.viewsAll(principal) && !(await this.canAccessProject(principal, project))) {
+      throw new ForbiddenException('You can view this project, but only its own team can change it.');
+    }
+    return this.requireProject(principal, projectId);
   }
 
   /**

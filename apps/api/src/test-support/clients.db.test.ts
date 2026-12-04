@@ -131,9 +131,9 @@ test('the list carries active projects, and what is outstanding for an Admin onl
     const admin = await rowOf(tokens.admin);
     assert.equal(admin.active_projects, 2, 'both projects are still running');
     assert.equal(admin.outstanding, 120.3, 'Sent + Overdue, not Paid');
-    // The Designer counts only the project assigned to them, and gets no money at all.
+    // The Designer sees every project, so counts both, and gets no money at all.
     const designer = await rowOf(tokens.designer);
-    assert.equal(designer.active_projects, 1);
+    assert.equal(designer.active_projects, 2);
     assert.ok(!('outstanding' in designer) && !('total_spent' in designer));
   } finally {
     await prisma.invoice.deleteMany({ where: { id: { in: [`inv_a_${run}`, `inv_b_${run}`, `inv_c_${run}`] } } });
@@ -155,19 +155,67 @@ test('an Editor is refused on every /clients route', async () => {
   }
 });
 
-test('a Designer sees only the clients of their projects, and only their projects', async () => {
+test('a Designer opens every client and project, but changes and invites none', async () => {
   const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
-  assert.deepEqual(list.map((row) => row.id), [MINE.id]);
+  assert.ok([MINE.id, OTHER.id].every((id) => list.some((row) => row.id === id)), 'every client, not only theirs');
 
-  assert.equal((await call('GET', `/clients/${MINE.id}`, tokens.designer)).status, 200);
-  for (const path of [`/clients/${OTHER.id}`, `/clients/${OTHER.id}/detail`]) {
-    assert.equal((await call('GET', path, tokens.designer)).status, 403, path);
+  // A client with no project of theirs opens read-only.
+  for (const path of [`/clients/${MINE.id}`, `/clients/${OTHER.id}`, `/clients/${OTHER.id}/detail`]) {
+    const reply = await call('GET', path, tokens.designer);
+    assert.equal(reply.status, 200, path);
+    assert.ok(!('total_spent' in ((await reply.json()) as object)), 'no money');
   }
+  assert.equal((await call('GET', '/clients/does-not-exist', tokens.designer)).status, 404);
 
   const detail = (await (await call('GET', `/clients/${MINE.id}/detail`, tokens.designer)).json()) as {
     projects: Array<{ id: string }>;
+    invoices: unknown[];
   };
-  assert.deepEqual(detail.projects.map((row) => row.id), [PROJECTS.assigned]);
+  assert.deepEqual(detail.projects.map((row) => row.id).sort(), [PROJECTS.assigned, PROJECTS.unassigned].sort(), 'all their projects');
+  assert.deepEqual(detail.invoices, []);
+
+  // Looking is not working: every write stays the Admin's.
+  assert.equal((await call('PUT', `/clients/${OTHER.id}`, tokens.designer, { notes: 'x' })).status, 403);
+  assert.equal((await call('POST', `/clients/${OTHER.id}/invite`, tokens.designer)).status, 403);
+  assert.equal((await call('DELETE', `/clients/${OTHER.id}`, tokens.designer)).status, 403);
+});
+
+test('a Designer adds a client by name alone and sees it; an Admin cannot invite it until it has an email', async () => {
+  type Created = { id: string; email: string; assigned_staff_id: string | null; status: string };
+  const add = async (token: string, body: object) => call('POST', '/clients', token, body);
+
+  // Name only, twice: the stand-in addresses are unique, and the API shows them as ''.
+  const first = (await (await add(tokens.designer, { name: `Name only A ${run}` })).json()) as Created;
+  const second = (await (await add(tokens.designer, { name: `Name only B ${run}`, status: 'Inactive', assigned_staff_id: 'someone-else' })).json()) as Created;
+  assert.equal(first.email, '');
+  assert.equal(second.email, '');
+  assert.equal(second.status, 'Active', 'a Designer cannot choose the status');
+  const designerId = (await prisma.staffUser.findUniqueOrThrow({ where: { email: DESIGNER.email } })).id;
+  assert.equal(second.assigned_staff_id, designerId, 'looked after by the Designer, whatever they send');
+
+  // They see their own and nobody else's, and the Admin sees them too.
+  const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
+  assert.ok(list.some((c) => c.id === first.id), 'creator sees it');
+  assert.ok(list.some((c) => c.id === OTHER.id), 'and, like every Designer, the others');
+  assert.equal((await call('GET', `/clients/${first.id}`, tokens.designer)).status, 200);
+  assert.equal((await call('GET', `/clients/${first.id}`, tokens.admin)).status, 200);
+  // Another Designer-less role gets nothing, and an Editor cannot add.
+  assert.equal((await add(tokens.editor, { name: `Editor ${run}` })).status, 403);
+
+  // A Designer's email is still checked and unique; they cannot invite or edit.
+  const email = `designer-added-${run}@test.enzo.local`;
+  assert.equal((await add(tokens.designer, { name: `With email ${run}`, email })).status, 201);
+  assert.equal((await add(tokens.designer, { name: `Dupe ${run}`, email: email.toUpperCase() })).status, 400);
+  assert.equal((await add(tokens.designer, { name: `Bad ${run}`, email: 'not-an-email' })).status, 400);
+  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.designer)).status, 403);
+  assert.equal((await call('PUT', `/clients/${first.id}`, tokens.designer, { notes: 'x' })).status, 403);
+
+  // No email yet: the Admin cannot invite, and nothing is mailed. With one, they can.
+  const before = mails.length;
+  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.admin)).status, 400);
+  assert.equal(mails.length, before);
+  assert.equal((await call('PUT', `/clients/${first.id}`, tokens.admin, { email: `later-${run}@test.enzo.local` })).status, 200);
+  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.admin)).status, 200);
 });
 
 test('a Designer adds a client by name alone and sees it; an Admin cannot invite it until it has an email', async () => {

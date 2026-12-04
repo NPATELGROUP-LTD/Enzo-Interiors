@@ -1,0 +1,8 @@
+[Unit]
+Description=Pull and deploy the newest Enzo release
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /home/neel/app/deploy.sh

@@ -1,3 +1,5 @@
+> **Retired.** This page describes the old single-server Coolify stack. Production is the HA cluster: see `production.md`.
+
 # Deployment guide — dev, prod, Cloudflare Tunnel, Wix domain, real visitor IP
 
 Sections 1–2 are the two environments. 3 is production from scratch. 4 is the

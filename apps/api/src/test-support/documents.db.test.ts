@@ -199,7 +199,8 @@ test('Designers reach documents through their assigned projects only; Editors no
   const own = await json<Doc>(await upload(tokens.designer, mineFields()), 201);
   const hidden = await json<Doc>(await upload(tokens.admin, mineFields(P.unassigned)), 201);
 
-  await json(await upload(tokens.designer, mineFields(P.unassigned)), 404);
+  // A project they can open but are not on: refused for upload; its files stay hidden (404).
+  await json(await upload(tokens.designer, mineFields(P.unassigned)), 403);
   await json(await call('GET', `/documents/${hidden.id}`, tokens.designer), 404);
   await json(await call('GET', `/documents/${hidden.id}/download`, tokens.designer), 404);
   await json(await call('DELETE', `/documents/${hidden.id}`, tokens.designer), 404);
@@ -211,7 +212,7 @@ test('Designers reach documents through their assigned projects only; Editors no
   assert.ok(detail.documents.every((doc) => doc.project_id === P.assigned));
 
   // Moving: never to another client, never out of the Designer's scope.
-  await json(await call('PUT', `/documents/${own.id}`, tokens.designer, { project_id: P.unassigned }), 404);
+  await json(await call('PUT', `/documents/${own.id}`, tokens.designer, { project_id: P.unassigned }), 403);
   await json(await call('PUT', `/documents/${own.id}`, tokens.admin, { project_id: P.other }), 400);
   assert.equal((await json<Doc>(await call('PUT', `/documents/${own.id}`, tokens.admin, { project_id: P.unassigned }))).project_id, P.unassigned);
   // Sending to the client is the Admin's.

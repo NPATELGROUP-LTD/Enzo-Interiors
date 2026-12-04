@@ -1,3 +1,5 @@
+> **Retired.** This page describes the old single-server Coolify stack. Production is the HA cluster: see `production.md`.
+
 # Pre-launch checklist
 
 What has to happen outside the code before the site is switched to **Live** in

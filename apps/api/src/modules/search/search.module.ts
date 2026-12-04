@@ -45,7 +45,7 @@ export class SearchService {
     };
     const admin = this.access.isAdmin(principal);
 
-    const visible = await this.access.visibleClientIds(principal);
+    const visible = await this.access.viewableClientIds(principal);
     const prj = number('prj');
     const enq = number('enq');
 
@@ -55,7 +55,7 @@ export class SearchService {
         { take: PER_KIND, orderBy: { name: 'asc' } },
       ),
       this.db.projects.findWhere(
-        both(this.access.projectScope(principal), { OR: [{ name: { contains: term, mode: 'insensitive' } }, ...(prj ? [{ ref_no: prj }] : [])] }),
+        both(this.access.projectViewScope(principal), { OR: [{ name: { contains: term, mode: 'insensitive' } }, ...(prj ? [{ ref_no: prj }] : [])] }),
         { take: PER_KIND, orderBy: { updated_at: 'desc' } },
       ),
       admin ? this.db.invoices.findWhere(contains('number'), { take: PER_KIND, orderBy: { created_at: 'desc' } }) : [],

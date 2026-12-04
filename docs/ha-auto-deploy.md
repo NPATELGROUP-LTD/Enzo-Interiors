@@ -21,8 +21,8 @@ in your password manager. Then, in Git Bash, paste it at the password prompt:
 docker login ghcr.io -u <your GitHub username>
 ```
 
-Each release: start Docker Desktop, commit and push on `ha-prod`, then from the
-`Codebase-haprod` folder:
+Each release: start Docker Desktop, merge to `main` through a PR, then from a clean checkout of
+`main`:
 
 ```bash
 sh scripts/ha-publish.sh
@@ -84,7 +84,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now enzo-deploy.timer &&
 | Stop auto-deploy | `sudo systemctl disable --now enzo-deploy.timer` |
 | Retry a rejected release | `rm ~/app/.release-bad`, and delete the Redis key `enzo:release-bad:<commit>`. Easier: publish a new commit. |
 
-To undo a release that is healthy but wrong, `git revert` it on `ha-prod`, push and publish.
+To undo a release that is healthy but wrong, `git revert` it on `main` (by PR), push and publish.
 
 ## Limits
 

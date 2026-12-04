@@ -27,7 +27,7 @@ Leave the `-preprod` names alone. Pre-prod stops working when the old server is 
 
 - [ ] Backups: daily timer on both nodes, restore test passed, test alert received.
 - [ ] Recovery rehearsed once (`ha-recovery.md`).
-- [ ] `ha-prod` has everything `main` has: `git log --oneline ha-prod..origin/main` prints nothing.
+- [x] Done: `main` is now the HA release branch (the old `main`, v3.7.4, is tagged `archive/main-v3.7.4`).
 - [ ] No change goes to `main` from now until cutover is done.
 - [ ] The VMs are spread so one Proxmox host failing does not take two of the three.
 - [ ] Read the live settings (prod VM, no secrets):
