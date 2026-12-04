@@ -34,3 +34,7 @@ Thumbs.db
 # HA pre-prod: generated certificates and per-VM env, never committed
 infra/ha/certs/out/
 infra/ha/data/.env
+
+# Pre-prod stack secrets (scripts/preprod-env.mjs)
+.env.preprod
+.env.coolify
