@@ -28,8 +28,8 @@ import type { Client } from '@/types/api';
 type View = (typeof CLIENT_VIEWS)[number]['id'];
 
 /**
- * The client book. An Admin sees every client and the money owed; a Designer sees the clients of
- * their projects, with no money (the API enforces both). A row opens the client, whose page
+ * The client book. An Admin sees every client and the money owed; a Designer sees every client,
+ * with no money, and an Installer the clients of their projects (the API enforces both). A row opens the client, whose page
  * edits, deletes and invites them to the portal.
  */
 export function ClientsPage() {

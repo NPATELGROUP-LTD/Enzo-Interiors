@@ -226,7 +226,7 @@ function CardMenu({
 function ProjectCard({
   project,
   stages,
-  onMove,
+  onMove: move,
 }: {
   project: Project;
   stages: ProjectStage[];
@@ -234,6 +234,8 @@ function ProjectCard({
   onMove?: (project: Project, stage: ProjectStage) => void;
 }) {
   const navigate = useNavigate();
+  // A Designer opens every project but moves only their own (the API says which).
+  const onMove = project.can_work === false ? undefined : move;
   // The card itself never moves: DragOverlay draws the moving copy above the
   // page, so the board's scroll box cannot clip it. This one stays as the slot.
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: project.id, disabled: !onMove });

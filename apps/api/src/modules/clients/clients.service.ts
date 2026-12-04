@@ -52,15 +52,15 @@ export class ClientsService {
     private readonly storage: PrivateStorage,
   ) {}
 
-  /** Scoped list. A Designer sees the clients of their assigned projects; Admin sees all. */
+  /** Scoped list. Admin and Designers see every client; an Installer the clients of their projects. */
   async list(principal: AuthPrincipal): Promise<ClientView[]> {
-    const visible = await this.access.visibleClientIds(principal);
+    const visible = await this.access.viewableClientIds(principal);
     const rows = await this.db.clients.findWhere(visible === 'all' ? {} : { id: { in: [...visible] } }, {
       orderBy: { name: 'asc' },
     });
     // Counts and sums in SQL. Projects within the caller's scope; money for an Admin only.
     const [active, owed] = await Promise.all([
-      loadStages(this.db).then((stages) => this.db.activeProjectsByClient(doneStage(stages), this.access.projectScope(principal))),
+      loadStages(this.db).then((stages) => this.db.activeProjectsByClient(doneStage(stages), this.access.projectViewScope(principal))),
       this.access.isAdmin(principal) ? this.db.invoiceStore.outstandingByClient() : null,
     ]);
     return rows.map((row) => ({
@@ -71,7 +71,7 @@ export class ClientsService {
   }
 
   async findOne(principal: AuthPrincipal, id: string): Promise<ClientView> {
-    return this.view(principal, await this.require(principal, id));
+    return this.view(principal, await this.require(principal, id, true));
   }
 
   /** The client as this viewer may see it: a Designer gets no money. */
@@ -82,8 +82,9 @@ export class ClientsService {
   }
 
   /** Access first, then existence: a Designer cannot probe ids outside their scope. */
-  private async require(principal: AuthPrincipal, id: string): Promise<Client> {
-    await this.access.assertClientAccess(principal, id);
+  private async require(principal: AuthPrincipal, id: string, viewOnly = false): Promise<Client> {
+    // Reading a client's page is open to every Designer; changing anything is not.
+    await (viewOnly ? this.access.assertClientView(principal, id) : this.access.assertClientAccess(principal, id));
     const client = await this.db.clients.findById(id);
     if (!client) throw new NotFoundException('Client not found');
     return client;
@@ -233,12 +234,12 @@ export class ClientsService {
    * Designer gets only the projects assigned to them.
    */
   async detail(principal: AuthPrincipal, id: string) {
-    const client = await this.require(principal, id);
+    const client = await this.require(principal, id, true);
     const isAdmin = this.access.isAdmin(principal);
 
     const [projects, invoices, documents, activity] = await Promise.all([
       this.db.projects.findWhere(
-        { client_id: id, ...this.access.projectScope(principal) },
+        { client_id: id, ...this.access.projectViewScope(principal) },
         { orderBy: { created_at: 'desc' } },
       ),
       // Invoices are the Admin's: a Designer gets none, and no totals from them.

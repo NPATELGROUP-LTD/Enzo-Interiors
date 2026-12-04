@@ -22,6 +22,8 @@ export interface ProjectView extends Project {
   client_name: string;
   assigned_designer_name: string | null;
   assigned_installer_name: string | null;
+  /** Staff only: may this person change it (the Admin, or someone on its team). A Designer opens the rest read-only. */
+  can_work?: boolean;
 }
 
 /**
@@ -100,15 +102,26 @@ export class ProjectsService {
   /* ------------------------------------------------------------------ */
 
   async list(principal: AuthPrincipal): Promise<ProjectView[]> {
-    const rows = await this.db.projects.findWhere(this.access.projectScope(principal), {
+    const rows = await this.db.projects.findWhere(this.access.projectViewScope(principal), {
       orderBy: { updated_at: 'desc' },
     });
-    return this.forViewer(principal, await this.decorate(rows));
+    return this.withWork(principal, this.forViewer(principal, await this.decorate(rows)));
   }
 
   async findOne(principal: AuthPrincipal, id: string): Promise<ProjectView> {
-    const [view] = this.forViewer(principal, await this.decorate([await this.access.requireProject(principal, id)]));
+    const [view] = await this.withWork(principal, this.forViewer(principal, await this.decorate([await this.access.requireProjectView(principal, id)])));
     return view!;
+  }
+
+  /** Tells staff which of these they may change; the screens hide moving and uploading on the rest. */
+  private async withWork(principal: AuthPrincipal, views: ProjectView[]): Promise<ProjectView[]> {
+    if (principal.kind !== 'Staff') return views;
+    if (this.access.isAdmin(principal)) return views.map((view) => ({ ...view, can_work: true }));
+    const seats = new Set((await this.db.projectMembers.findWhere({ staff_id: principal.id })).map((member) => member.project_id));
+    return views.map((view) => ({
+      ...view,
+      can_work: seats.has(view.id) || view.assigned_designer_id === principal.id || view.assigned_installer_id === principal.id,
+    }));
   }
 
   /** Clients see who works on their project by name only; staff ids are internal. */
@@ -126,15 +139,19 @@ export class ProjectsService {
    * documents or the activity log. Where a file is stored is never sent.
    */
   async detail(principal: AuthPrincipal, id: string) {
-    const project = await this.access.requireProject(principal, id);
+    const project = await this.access.requireProjectView(principal, id);
     const isClient = this.access.isClient(principal);
     const own = { project_id: id, client_id: project.client_id };
+    // A Designer who only has a look (not on the project) gets no files: those stay with the team.
+    const filesAllowed = !this.access.viewsAll(principal) || (await this.access.canAccessProject(principal, project));
 
     const [documents, invoices, activity, client, [view], stages, team] = await Promise.all([
-      this.db.documents.findWhere(
-        { ...own, ...(isClient && { client_visible: true }) },
-        { orderBy: { upload_date: 'desc' } },
-      ),
+      filesAllowed
+        ? this.db.documents.findWhere(
+            { ...own, ...(isClient && { client_visible: true }) },
+            { orderBy: { upload_date: 'desc' } },
+          )
+        : Promise.resolve([]),
       // Invoices are the Admin's; a client sees their own, never Drafts; a Designer sees none.
       isClient || this.access.isAdmin(principal)
         ? this.db.invoices.findWhere(
@@ -155,7 +172,7 @@ export class ProjectsService {
     const position = stages.findIndex((stage) => stage.name === project.status);
 
     return {
-      project: this.forViewer(principal, [view!])[0]!,
+      project: (await this.withWork(principal, this.forViewer(principal, [view!])))[0]!,
       client: client ? { id: client.id, name: client.name, email: client.email } : null,
       documents: documents.map(({ storage_url: key, ...document }) => ({ ...document, category: categoryOf(document), preview: previewOf(key) })),
       invoices,
@@ -238,7 +255,7 @@ export class ProjectsService {
   }
 
   async update(principal: AuthPrincipal, id: string, dto: UpdateProjectDto): Promise<ProjectView> {
-    const project = await this.access.requireProject(principal, id);
+    const project = await this.access.requireProjectToWork(principal, id);
     const fields = Object.keys(dto).filter((key) => dto[key as keyof UpdateProjectDto] !== undefined);
     if (!this.access.isAdmin(principal)) {
       const adminOnly = fields.filter((key) => !DESIGNER_FIELDS.has(key));
@@ -293,7 +310,7 @@ export class ProjectsService {
     id: string,
     dto: UpdateProjectStageDto,
   ): Promise<ProjectView> {
-    const project = await this.access.requireProject(principal, id);
+    const project = await this.access.requireProjectToWork(principal, id);
     const stage = await this.stage(dto.status);
     if (project.status === dto.status) {
       // Not an error — a drag that lands back where it started is a no-op.

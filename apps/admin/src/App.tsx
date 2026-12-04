@@ -106,13 +106,13 @@ export function App() {
           path="/settings/:section?"
           element={user.role === 'Admin' || user.role === 'Infra' ? <SiteSettingsPage /> : <Navigate to={home} replace />}
         />
-        {/* Admin, and Designers for the clients of their projects; never Editors. */}
+        {/* Admin and Designers see every client, Installers those of their projects; never Editors. */}
         <Route path="/clients" element={canSeeClients ? <ClientsPage /> : <Navigate to={home} replace />} />
         <Route
           path="/clients/:id"
           element={canSeeClients ? <ClientDetailPage /> : <Navigate to={home} replace />}
         />
-        {/* Same people: Admin, and Designers for the projects assigned to them. */}
+        {/* Same people: Admin and Designers open every project; a Designer changes only their own. */}
         <Route path="/projects" element={canSeeClients ? <ProjectsPage /> : <Navigate to={home} replace />} />
         <Route
           path="/projects/:id"
