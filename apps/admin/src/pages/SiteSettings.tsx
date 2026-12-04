@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   ArrowSquareOut,
   Bank,
+  CaretLeft,
   CaretRight,
   CalendarBlank,
   Clock,
@@ -10,7 +11,6 @@ import {
   FolderSimple,
   BellRinging,
   Globe,
-  HardDrives,
   Kanban,
   Newspaper,
   PaintBrush,
@@ -36,7 +36,6 @@ import { Alerts } from './settings/Alerts';
 import { BankDetailsSettings } from './settings/BankDetailsSettings';
 import { BookingSchedule } from './settings/BookingSchedule';
 import { DocumentCategories } from './settings/DocumentCategories';
-import { Cluster } from './settings/Cluster';
 import { Health } from './settings/Health';
 import { Newsletter } from './settings/Newsletter';
 import { Security } from './settings/Security';
@@ -81,7 +80,6 @@ const PANES: Record<string, { label: string; detail: string; Icon: PhosphorIcon 
   pages: { label: 'Pages', detail: 'Switch pages of the website on or off', Icon: Files },
   brand: { label: 'Logo & icon', detail: 'Logos and the browser-tab icon', Icon: PaintBrush },
   health: { label: 'Health', detail: 'Storage, database, cache and errors', Icon: Pulse },
-  cluster: { label: 'Cluster', detail: 'Load per copy, and how far the second database, cache and files have caught up', Icon: HardDrives },
   hours: { label: 'Opening hours', detail: 'When the studio is open, with notes', Icon: Clock },
   booking: { label: 'Booking', detail: 'Hours, breaks and the booking form', Icon: CalendarBlank },
   stages: { label: 'Project stages', detail: 'The stages a project moves through', Icon: Kanban },
@@ -95,35 +93,38 @@ const PANES: Record<string, { label: string; detail: string; Icon: PhosphorIcon 
   security: { label: 'Security', detail: 'Who signed in and what changed, from where', Icon: ShieldCheck },
 };
 
-const GROUPS: Array<{ id: string; label: string; detail: string; panes: string[] }> = [
-  { id: 'website', label: 'Website', detail: 'What visitors see, and whether the site is open to them.', panes: ['website', 'pages', 'brand', 'health', 'cluster'] },
+type Group = { id: string; label: string; detail: string; panes: string[] };
+
+/** The Admin's groups: the business. */
+const GROUPS: Group[] = [
+  { id: 'website', label: 'Website', detail: 'What visitors see, and whether the site is open to them.', panes: ['website', 'pages', 'brand'] },
   { id: 'bookings', label: 'Bookings', detail: 'When the studio is open and when people can book a consultation.', panes: ['hours', 'booking'] },
   { id: 'business', label: 'Business', detail: 'How projects, files, quotes and invoices are set up.', panes: ['stages', 'documents', 'bank', 'vat'] },
-  { id: 'communication', label: 'Communication', detail: 'Where enquiries are emailed, and the newsletter you send out.', panes: ['emails', 'newsletter', 'alerts'] },
-  { id: 'people', label: 'People', detail: 'Who can sign in, with which role, and what they have done.', panes: ['users', 'security'] },
+  { id: 'communication', label: 'Communication', detail: 'Where enquiries are emailed, and the newsletter you send out.', panes: ['emails', 'newsletter'] },
+  { id: 'people', label: 'People', detail: 'Who can sign in, and with which role.', panes: ['users'] },
 ];
 
-/** The settings panes, flat and in group order. */
-export const SETTINGS_SECTIONS: Array<{ id: string; label: string; detail: string; Icon: PhosphorIcon }> = GROUPS.flatMap((group) =>
-  group.panes.map((id) => ({ id, ...PANES[id]! })),
-);
+/** The Infra manager's groups: the platform's switches and who can sign in. The business's own panes stay the Admin's. */
+const INFRA_GROUPS: Group[] = [
+  { id: 'monitoring', label: 'Monitoring', detail: 'How the platform is doing, and who is emailed when it breaks.', panes: ['health', 'alerts'] },
+  { id: 'access', label: 'Access', detail: 'Who can sign in, with which role, and what they have done.', panes: ['users', 'security'] },
+  { id: 'website', label: 'Website', detail: 'Whether the site is open to visitors, and which pages are on.', panes: ['website', 'pages'] },
+];
 
-/** What an Infra manager can open: the platform's switches and who can sign in. The business's own panes stay the Admin's. */
-const INFRA_SECTIONS = new Set(['health', 'cluster', 'website', 'pages', 'users', 'alerts', 'security']);
-const ADMIN_NEVER = new Set(['health', 'cluster', 'alerts', 'security']);
+/** Every pane once, for the heading the shell shows. */
+export const SETTINGS_SECTIONS: Array<{ id: string; label: string; detail: string; Icon: PhosphorIcon }> = Object.entries(PANES).map(([id, pane]) => ({ id, ...pane }));
 
-const mayOpen = (id: string, isInfra: boolean) => (isInfra ? INFRA_SECTIONS.has(id) : !ADMIN_NEVER.has(id));
-
-export const settingsSections = (isInfra: boolean) => SETTINGS_SECTIONS.filter(({ id }) => mayOpen(id, isInfra));
-
-/** The groups with only the panes this person may open; a group left empty is dropped. */
+/** The groups this person sees: an Infra manager's or an Admin's. */
 export const settingsGroups = (isInfra: boolean): SettingsNavGroup[] =>
-  GROUPS.map((group) => ({
+  (isInfra ? INFRA_GROUPS : GROUPS).map((group) => ({
     id: group.id,
     label: group.label,
     detail: group.detail,
-    sections: group.panes.filter((id) => mayOpen(id, isInfra)).map((id) => ({ id, ...PANES[id]! })),
-  })).filter((group) => group.sections.length > 0);
+    sections: group.panes.map((id) => ({ id, ...PANES[id]! })),
+  }));
+
+/** The panes this person may open, flat and in group order. */
+export const settingsSections = (isInfra: boolean) => settingsGroups(isInfra).flatMap((group) => group.sections);
 
 /** ISO -> the value a datetime-local input shows, in the browser's own zone. */
 function toLocalInput(iso: string | null): string {
@@ -157,11 +158,11 @@ export function SiteSettingsPage() {
     () => window.matchMedia('(min-width: 1024px)').matches,
   );
   if (!section) return wide && groups[0]?.sections[0] ? <Navigate to={`/settings/${groups[0].sections[0].id}`} replace /> : <SettingsIndex groups={groups} />;
-  if (!settingsSections(isInfra).some((row) => row.id === section)) return <Navigate to="/settings" replace />;
+  const current = settingsSections(isInfra).find((row) => row.id === section);
+  if (!current) return <Navigate to="/settings" replace />;
 
   let pane: ReactNode;
   if (section === 'health') pane = <Health />;
-  else if (section === 'cluster') pane = <Cluster />;
   else if (section === 'booking') pane = <BookingSchedule />;
   else if (section === 'hours') pane = <OpeningHours />;
   else if (section === 'stages') pane = <ProjectStages />;
@@ -176,6 +177,18 @@ export function SiteSettingsPage() {
 
   return (
     <SettingsShell label="Settings" groups={groups} active={section} to={(id) => `/settings/${id}`}>
+      {/* A phone has no sidebar: name the pane and give the way back to the list. */}
+      <div className="-mt-1 mb-4 flex items-center gap-2 lg:hidden">
+        <Link
+          to="/settings"
+          className="-ml-1.5 flex min-h-11 items-center gap-0.5 rounded-[7px] pl-1 pr-2 text-sm font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink"
+        >
+          <CaretLeft size={16} aria-hidden="true" />
+          Settings
+        </Link>
+        <span aria-hidden="true" className="text-ink-muted">/</span>
+        <span aria-hidden="true" className="text-sm font-semibold text-ink">{current.label}</span>
+      </div>
       {pane}
     </SettingsShell>
   );

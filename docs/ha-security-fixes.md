@@ -145,7 +145,7 @@ sudo docker compose --profile data exec sentinel sh -c 'redis-cli -a "$SENTINEL_
 
 ## 7. Final check
 
-1. Settings › Cluster is all green and the site and admin work.
+1. The Dashboard's Cluster card is all green and the site and admin work.
 2. This is refused for want of a password:
    ```bash
    sudo docker compose --profile data exec patroni psql -w -U postgres -c 'select 1'

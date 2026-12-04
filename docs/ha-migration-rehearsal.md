@@ -114,7 +114,7 @@ sudo docker compose -f docker-compose.ha.yml --profile seed run --rm seed npm ru
 The Cluster page needs an Infra manager: use prod's, or `auth:make-infra` on a
 spare account. Check by hand and write each down: staff sign-in, portal sign-in,
 a document, an invoice PDF, a website image, a test booking, a chat between two
-users, Settings › Cluster, and that Mailpit holds only expected mail.
+users, the Dashboard's Cluster card, and that Mailpit holds only expected mail.
 
 ## 6. Clean up
 
