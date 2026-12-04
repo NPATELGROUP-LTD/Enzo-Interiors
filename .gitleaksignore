@@ -33,3 +33,4 @@ c8425001406c52915099261c2717795399cf6cc3:scripts/demo/README.md:generic-api-key:
 40d4aed26fd5b8586634aa2b5b0920ca7dcaebb6:.env.coolify:generic-api-key:15
 40d4aed26fd5b8586634aa2b5b0920ca7dcaebb6:.env.coolify:generic-api-key:18
 40d4aed26fd5b8586634aa2b5b0920ca7dcaebb6:.env.coolify:generic-api-key:19
+81153ea9b1711a8575eb84eda0f603b780bc0300:scripts/ha-publish.sh:generic-api-key:71
