@@ -193,48 +193,10 @@ test('a Designer adds a client by name alone and sees it; an Admin cannot invite
   const designerId = (await prisma.staffUser.findUniqueOrThrow({ where: { email: DESIGNER.email } })).id;
   assert.equal(second.assigned_staff_id, designerId, 'looked after by the Designer, whatever they send');
 
-  // A Designer reads every client (read-only), so they see their own and the others; the Admin sees them too.
+  // They see their own and nobody else's, and the Admin sees them too.
   const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
   assert.ok(list.some((c) => c.id === first.id), 'creator sees it');
   assert.ok(list.some((c) => c.id === OTHER.id), 'and, like every Designer, the others');
-  assert.equal((await call('GET', `/clients/${first.id}`, tokens.designer)).status, 200);
-  assert.equal((await call('GET', `/clients/${first.id}`, tokens.admin)).status, 200);
-  // Another Designer-less role gets nothing, and an Editor cannot add.
-  assert.equal((await add(tokens.editor, { name: `Editor ${run}` })).status, 403);
-
-  // A Designer's email is still checked and unique; they cannot invite or edit.
-  const email = `designer-added-${run}@test.enzo.local`;
-  assert.equal((await add(tokens.designer, { name: `With email ${run}`, email })).status, 201);
-  assert.equal((await add(tokens.designer, { name: `Dupe ${run}`, email: email.toUpperCase() })).status, 400);
-  assert.equal((await add(tokens.designer, { name: `Bad ${run}`, email: 'not-an-email' })).status, 400);
-  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.designer)).status, 403);
-  assert.equal((await call('PUT', `/clients/${first.id}`, tokens.designer, { notes: 'x' })).status, 403);
-
-  // No email yet: the Admin cannot invite, and nothing is mailed. With one, they can.
-  const before = mails.length;
-  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.admin)).status, 400);
-  assert.equal(mails.length, before);
-  assert.equal((await call('PUT', `/clients/${first.id}`, tokens.admin, { email: `later-${run}@test.enzo.local` })).status, 200);
-  assert.equal((await call('POST', `/clients/${first.id}/invite`, tokens.admin)).status, 200);
-});
-
-test('a Designer adds a client by name alone and sees it; an Admin cannot invite it until it has an email', async () => {
-  type Created = { id: string; email: string; assigned_staff_id: string | null; status: string };
-  const add = async (token: string, body: object) => call('POST', '/clients', token, body);
-
-  // Name only, twice: the stand-in addresses are unique, and the API shows them as ''.
-  const first = (await (await add(tokens.designer, { name: `Name only A ${run}` })).json()) as Created;
-  const second = (await (await add(tokens.designer, { name: `Name only B ${run}`, status: 'Inactive', assigned_staff_id: 'someone-else' })).json()) as Created;
-  assert.equal(first.email, '');
-  assert.equal(second.email, '');
-  assert.equal(second.status, 'Active', 'a Designer cannot choose the status');
-  const designerId = (await prisma.staffUser.findUniqueOrThrow({ where: { email: DESIGNER.email } })).id;
-  assert.equal(second.assigned_staff_id, designerId, 'looked after by the Designer, whatever they send');
-
-  // A Designer reads every client (read-only), so they see their own and the others; the Admin sees them too.
-  const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
-  assert.ok(list.some((c) => c.id === first.id), 'creator sees it');
-  assert.ok(list.some((c) => c.id === OTHER.id), 'a Designer reads every client');
   assert.equal((await call('GET', `/clients/${first.id}`, tokens.designer)).status, 200);
   assert.equal((await call('GET', `/clients/${first.id}`, tokens.admin)).status, 200);
   // Another Designer-less role gets nothing, and an Editor cannot add.
