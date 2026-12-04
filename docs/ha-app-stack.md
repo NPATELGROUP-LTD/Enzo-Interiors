@@ -110,7 +110,7 @@ cd ~/app
 sudo docker compose -f docker-compose.ha.yml --profile seed run --rm seed npm run auth:make-infra -- SECOND@EMAIL
 ```
 
-6. Sign in as that second account: Settings › Cluster should show both app
+6. Sign in as that second account: the Dashboard's Cluster card should show both app
    copies, a Leader and a standby, Redis and both MinIOs up.
 
 ## If something fails

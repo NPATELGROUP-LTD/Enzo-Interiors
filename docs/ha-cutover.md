@@ -114,7 +114,7 @@ Where prod's printed values differ from the addresses above, use prod's.
 7. Check from **this laptop** (the bypass address, so the Worker lets you through to the new site; a
    phone off Wi-Fi still sees the page): website and its images; admin sign-in with two-step; portal
    sign-in; open a client document; an invoice; a test booking (the email must arrive); Google Calendar
-   in Settings; one push notification; Settings › Cluster.
+   in Settings; one push notification; the Dashboard's Cluster card.
 8. **Maintenance page off.** Delete the four Worker routes. Visitors now reach the new site.
 9. From a phone off your Wi-Fi: website, a site image and admin sign-in work.
 10. On the leader: `cd ~/ha/data && sudo sh backup.sh full`

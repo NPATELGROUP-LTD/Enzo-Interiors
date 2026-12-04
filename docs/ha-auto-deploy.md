@@ -71,7 +71,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now enzo-deploy.timer &&
 ## 4. Check it
 
 - Sign in to the HA admin; the site and portal load.
-- Settings › Cluster: 2 of 2 copies up.
+- Dashboard, Cluster card: 2 of 2 copies up.
 - Publish any small change. Within a few minutes, on each
   node `cat ~/app/.release` shows the new commit.
 

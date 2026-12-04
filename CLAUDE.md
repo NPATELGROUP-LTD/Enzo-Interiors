@@ -52,7 +52,7 @@ the platform, never the business. It reaches Settings › Website, Pages, Alerts
 and Users (`GET/PUT /settings`, `/alerts`, `/users`), the bell and its own account, and
 nothing else: no client, project, invoice, document, message, enquiry or booking
 (it is not an Admin to `AccessService`, and `infra.db.test.ts` asserts 403 on each
-of those routes). It lands on `/settings`. Only Infra invites, promotes, demotes,
+of those routes). It lands on its Dashboard (`InfraDashboard.tsx`: four figures + the live Cluster card, the cluster's only home). Its Settings are its own groups (`INFRA_GROUPS` in `SiteSettings.tsx`): Monitoring (Health, Alerts), Access (Users, Security), Website (Website, Pages); its phone bar is Dashboard, Health, Alerts, Users, Settings. Only Infra invites, promotes, demotes,
 removes or resets two-step sign-in for an `Admin` or another Infra manager
 (`PRIVILEGED_ROLES`, `assertMayManage` in `modules/auth/users.ts`); removing one
 needs the caller's password again. An Admin manages Editor/Designer/Installer
