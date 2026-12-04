@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enzo HA Plan</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c2420;--mut:#5d6a63;--line:#d7dbd5;--g:#1f5a3f;--gl:#e3f0e8;--a:#b4631a;--al:#fbeedd;--r:#a8322d;--rl:#f9e3e1;--b:#2a5b8f;--bl:#e2edf8}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b221e;--ink:#e8ede9;--mut:#9aa8a0;--line:#33403a;--g:#6fcf9a;--gl:#1d3328;--a:#e7a15c;--al:#3a2a18;--r:#ef8a85;--rl:#3b1f1e;--b:#7db3e8;--bl:#1b2b3d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;padding:24px 16px}
+main{max-width:980px;margin:auto}h1{margin:0 0 4px;font-size:2.5rem;line-height:1.15}h2{font-size:1.5rem;margin:40px 0 12px;border-bottom:2px solid var(--line);padding-bottom:6px}
+p,li{color:var(--ink)}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--gl);color:var(--g)}
+.tag.a{background:var(--al);color:var(--a)}.tag.r{background:var(--rl);color:var(--r)}.tag.b{background:var(--bl);color:var(--b)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--ink);font:13px system-ui,sans-serif}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}.gb{fill:var(--gl);stroke:var(--g)}.ab{fill:var(--al);stroke:var(--a)}.bb{fill:var(--bl);stroke:var(--b)}.rb{fill:var(--rl);stroke:var(--r)}
+.ln{stroke:var(--mut);stroke-width:1.5;fill:none}.dash{stroke-dasharray:5 4}
+.step{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--g);color:var(--bg);display:grid;place-items:center;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:var(--gl)}
+.tbl{overflow-x:auto}
+</style></head><body><main>
+
+<h1>Enzo: from one server to high availability</h1>
+<p class="mut">Plan for two Proxmox boxes (old + new), one ISP for now. Rough figures and the unchecked parts are listed at the bottom.</p>
+
+<h2>1. The simplest version</h2>
+<div class="card">
+<p><b>Today:</b> everything runs on one machine. If it dies, the site, admin, portal and all data are gone until you fix it.</p>
+<p><b>Goal:</b> two machines, each able to run everything. Data is copied between them live, so if one dies the other carries on with nothing lost.</p>
+<ul>
+<li><b>Apps</b> (web, admin, portal, api) hold no data, so you just run extra copies.</li>
+<li><b>Database, files, Redis</b> hold data, so each gets a live copy on the other machine.</li>
+<li><b>A tiny third "witness"</b> (cheap VPS or Raspberry Pi) casts the tie-breaking vote. With only two machines, neither can tell "the other died" from "the cable broke", and both would act as the main one. The witness prevents that.</li>
+<li><b>Cloudflare Tunnel</b> on both machines: visitors reach whichever one is alive.</li>
+</ul></div>
+
+<h2>2. How it works in production</h2>
+<div class="card"><svg viewBox="0 0 900 600" role="img" aria-label="Production topology">
+<rect class="bb" x="330" y="10" width="240" height="44" rx="10"/><text x="450" y="37" text-anchor="middle">Visitors / staff / clients</text>
+<rect class="box" x="330" y="76" width="240" height="44" rx="10"/><text x="450" y="103" text-anchor="middle">Cloudflare (tunnel, DNS, WAF)</text>
+<path class="ln" d="M450 54V76M380 120L200 168M520 120L700 168"/>
+<rect class="gb" x="10" y="168" width="380" height="340" rx="14"/><text x="30" y="192" font-weight="700">Proxmox node 1 (old)</text>
+<rect class="box" x="30" y="204" width="340" height="40" rx="8"/><text x="200" y="229" text-anchor="middle">cloudflared + Traefik</text>
+<rect class="box" x="30" y="252" width="340" height="40" rx="8"/><text x="200" y="277" text-anchor="middle">Enzo app stack (1 full copy)</text>
+<rect class="ab" x="30" y="302" width="340" height="42" rx="8"/><text x="200" y="328" text-anchor="middle">Postgres: primary (Patroni)</text>
+<rect class="ab" x="30" y="352" width="340" height="42" rx="8"/><text x="200" y="378" text-anchor="middle">Redis: primary (Sentinel)</text>
+<rect class="ab" x="30" y="402" width="340" height="42" rx="8"/><text x="200" y="428" text-anchor="middle">etcd: 1 of 3 votes</text>
+<rect class="ab" x="30" y="452" width="340" height="42" rx="8"/><text x="200" y="478" text-anchor="middle">Garage / MinIO: files, copy A</text>
+<rect class="gb" x="510" y="168" width="380" height="340" rx="14"/><text x="530" y="192" font-weight="700">Proxmox node 2 (new)</text>
+<rect class="box" x="530" y="204" width="340" height="40" rx="8"/><text x="700" y="229" text-anchor="middle">cloudflared + Traefik</text>
+<rect class="box" x="530" y="252" width="340" height="40" rx="8"/><text x="700" y="277" text-anchor="middle">Enzo app stack (1 full copy)</text>
+<rect class="ab" x="530" y="302" width="340" height="42" rx="8"/><text x="700" y="328" text-anchor="middle">Postgres: sync replica</text>
+<rect class="ab" x="530" y="352" width="340" height="42" rx="8"/><text x="700" y="378" text-anchor="middle">Redis: replica</text>
+<rect class="ab" x="530" y="402" width="340" height="42" rx="8"/><text x="700" y="428" text-anchor="middle">etcd: 1 of 3 votes</text>
+<rect class="ab" x="530" y="452" width="340" height="42" rx="8"/><text x="700" y="478" text-anchor="middle">Garage / MinIO: files, copy B</text>
+<path class="ln" d="M370 323H530"/><text x="450" y="317" text-anchor="middle" class="mut">DB sync</text>
+<path class="ln" d="M370 373H530"/><text x="450" y="367" text-anchor="middle" class="mut">Redis sync</text>
+<path class="ln" d="M370 473H530"/><text x="450" y="467" text-anchor="middle" class="mut">file sync</text>
+<path class="ln" d="M370 423H530"/><text x="450" y="417" text-anchor="middle" class="mut">votes</text>
+<rect class="rb" x="300" y="542" width="300" height="44" rx="10"/><text x="450" y="569" text-anchor="middle">Witness VPS: etcd + Sentinel + QDevice</text>
+<path class="ln dash" d="M200 508L330 542M700 508L570 542"/>
+</svg>
+<p class="mut">Green = a Proxmox box. Amber = data that is copied live. Red = the tie-breaker. Dashed lines = vote only, no data.</p></div>
+
+<h2>3. What runs where (the part that was unclear)</h2>
+<div class="card">
+<p><b>Short answer:</b> the whole Enzo site is deployed <b>twice</b>: one complete copy on each Proxmox node. The data services are a <b>separate stack</b> that sits beside it, as today where Postgres is its own container and Enzo is its own stack. Nothing about that split changes. What changes is that Postgres, Redis and files become clusters instead of single containers.</p>
+<p>Each Proxmox node gets two VMs, so a Coolify redeploy can never restart the database:</p>
+</div>
+<div class="grid">
+<div class="card"><span class="tag">VM "app" on each node</span>
+<p>Runs <b>Coolify</b> (one per node) and the <b>Enzo app stack</b>, deployed from the same compose file:</p>
+<ul><li>web (Next.js) x1</li><li>admin x1</li><li>portal x1</li><li>api x1</li><li>cloudflared x1</li></ul>
+<p class="mut">Total across both nodes: <b>2 of each</b>. Either node alone can serve the whole site. A third copy is optional later, not needed for HA.</p></div>
+<div class="card"><span class="tag a">VM "data" on each node</span>
+<p>Plain Docker Compose, <b>not</b> Coolify's one-click Postgres (it cannot do replication):</p>
+<ul><li>Postgres + Patroni x1 (one primary, one replica)</li><li>etcd x1</li><li>HAProxy x1</li><li>Redis + Sentinel x1</li><li>Garage or MinIO x1</li></ul>
+<p class="mut">Postgres stays a container, just managed by Patroni. The one-shot <code>seed</code> job (content import, <code>migrate deploy</code>) runs from node 1 only, once per deploy.</p></div>
+<div class="card"><span class="tag r">Witness (cheap VPS or Pi)</span>
+<ul><li>etcd x1 (tie-break vote)</li><li>Redis Sentinel x1 (tie-break vote)</li><li>Proxmox QDevice</li></ul>
+<p class="mut">No Postgres, no files, no Enzo apps. It only votes.</p></div>
+</div>
+<div class="card"><p>This replaces my earlier "1 copy on the old box, 2 on the new". One full copy per node is simpler and gives the same protection. Node 2 needs enough RAM for the full app stack plus the data VM, so check that first.</p></div>
+
+<h2>4. Environment configuration</h2>
+<div class="card"><p>Think of env values in three groups. Both nodes use the same Enzo compose file; only group 3 differs.</p></div>
+<div class="tbl"><table>
+<tr><th>Group</th><th>Values</th><th>Rule</th></tr>
+<tr><td>1. Secrets, identical on both nodes</td><td><code>JWT_SECRET</code>, <code>APP_ENCRYPTION_KEY</code>, <code>VAPID_*</code>, <code>ALERT_SHARED_SECRET</code>, SMTP login, Google client secrets</td><td>Copy the exact same value to both Coolify instances. Keep one master copy in a password manager. A different key logs everyone out and makes 2FA, Gmail and Calendar tokens unreadable.</td></tr>
+<tr><td>2. Public settings, identical on both nodes</td><td>All hosts and URLs (<code>PORTAL_URL</code>, CORS, <code>S3_PUBLIC_BASE_URL</code>), <code>ADMIN_EMAIL</code>, <code>TRUST_CLOUDFLARE</code></td><td>Same on both, because visitors can land on either node.</td></tr>
+<tr><td>3. Where the data is</td><td><code>DATABASE_URL</code>, <code>REDIS_URL</code>, <code>S3_ENDPOINT</code> (+ keys)</td><td>Each node points at its own local HAProxy (Postgres, and Redis if you put it there), which sends traffic to whoever is primary. The apps never know which node is primary. This is the only group that changes at cutover.</td></tr>
+</table></div>
+<div class="card"><p class="mut">Check before building: the API's Redis client must understand Sentinel, or Redis goes behind HAProxy instead. I have not checked that in the code.</p></div>
+
+<h2>5. What happens when something fails</h2>
+<div class="grid">
+<div class="card"><span class="tag r">Node 1 dies</span><p>Witness + node 2 still have 2 of 3 votes. Patroni promotes the node 2 database in about 10 to 30 seconds. Cloudflare drops node 1. Node 2 apps serve everything. Nothing lost (sync mode).</p></div>
+<div class="card"><span class="tag r">Node 2 dies</span><p>Node 1 + witness keep the majority. Node 1 stays primary and carries on alone, with fewer app copies.</p></div>
+<div class="card"><span class="tag a">Witness dies</span><p>Both nodes still see each other, so everything runs. Replace the witness soon, since the next failure would then be a problem.</p></div>
+<div class="card"><span class="tag r">ISP or power fails</span><p>Both boxes go down together. Not covered until a second ISP or location exists. Keep off-site backups.</p></div>
+</div>
+
+<h2>6. The three decisions that matter</h2>
+<div class="card"><ul>
+<li><b>Don't put 2 of 3 votes on the new box.</b> Losing it would leave 1 of 3 and the database would stop.</li>
+<li><b>Postgres uses Patroni, not Proxmox HA.</b> Two nodes can't run Ceph, so Proxmox replication is asynchronous and can lose minutes.</li>
+<li><b>Coolify manages one server.</b> Decision: one Coolify per node, deploying the same compose file and the same env values to both. The data stack stays outside Coolify.</li>
+</ul></div>
+
+<h2>7. Migration: from today's setup to the new one</h2>
+<div class="card"><p>Users (staff and clients), projects, invoices and document records all live in <b>PostgreSQL</b>, so they move with one database copy. Document files live in <b>MinIO</b>, referenced by key. Redis holds only caches and counters, so it starts fresh.</p>
+<p><b>Principle:</b> build the new data stack beside the old one (different ports) and leave production untouched until a short cutover. The old Postgres and MinIO containers stay, stopped but intact, for two weeks as the rollback.</p>
+<div class="step"><div class="n">A</div><div><b>Build, no change to production</b><br>Create the data VMs, Patroni/etcd/HAProxy, Redis, Garage and the witness. Create the app VM on node 2. Copy env groups 1 and 2.</div></div>
+<div class="step"><div class="n">B</div><div><b>Rehearse on a copy</b><br>Restore last night's backup into the new cluster, mirror the buckets, point a test copy of the apps at it, log in, download a document, book a consultation. Kill a node and check the other carries on.</div></div>
+<div class="step"><div class="n">C</div><div><b>Cutover window (about 30 to 60 minutes, announce it)</b><br>1) Stop the API. 2) <code>pg_dump</code> the old database (this includes <code>_prisma_migrations</code>). 3) <code>pg_restore</code> into the new primary; the replica copies it automatically. 4) Final <code>mc mirror</code> of both buckets. 5) Change group 3 env values on node 1, deploy. 6) Check login, a document and a booking. 7) Deploy node 2 and turn on its tunnel.</div></div>
+<div class="step"><div class="n">D</div><div><b>Rollback if it goes wrong</b><br>Change group 3 back to the old values and redeploy. The old data is untouched, so only changes made after cutover would be lost.</div></div>
+</div>
+<div class="tbl"><table>
+<tr><th>What</th><th>How it moves</th><th>Watch out</th></tr>
+<tr><td>Postgres (all users and records)</td><td>Build the new Patroni cluster, take a full backup of the live DB, restore it into the new primary, then stream changes until the replica catches up. Cut over in a short maintenance window: pause the API, take a final backup, restore, change <code>DATABASE_URL</code>, start.</td><td>Rehearse on a copy first. Restore Prisma's <code>_prisma_migrations</code> table too, or <code>migrate deploy</code> will re-run old migrations.</td></tr>
+<tr><td>Secrets (<code>JWT_SECRET</code>, <code>APP_ENCRYPTION_KEY</code>)</td><td>Copy the exact same values to every node.</td><td>A different key signs everyone out and makes sealed 2FA, Gmail and Calendar tokens unreadable.</td></tr>
+<tr><td>MinIO (public + private buckets)</td><td>Run <code>mc mirror</code> from old to new for both buckets, repeat until the gap is small, then a final sync at cutover. Keep object keys identical.</td><td>The DB stores keys only, so identical keys mean no DB change. Keep <code>S3_PUBLIC_BASE_URL</code> the same so embedded image URLs keep working. Check Garage supports the signing you use before switching.</td></tr>
+<tr><td>Redis</td><td>Start fresh.</td><td>Rate-limit counters and caches reset. Harmless.</td></tr>
+<tr><td>Staff devices, push subscriptions, sessions</td><td>Come with the database.</td><td>Same <code>VAPID</code> keys and JWT secret, or devices must re-register.</td></tr>
+</table></div>
+
+<h2>8. Step-by-step plan</h2>
+<div class="card">
+<div class="step"><div class="n">0</div><div><b>Before you start</b><br>Take a verified full backup of Postgres and both buckets, stored off the boxes. Check RAM, disk and network speed on both machines.</div></div>
+<div class="step"><div class="n">1</div><div><b>Proxmox cluster + witness</b><br>Cluster the two nodes and add a QDevice on the witness VPS or a Raspberry Pi.</div></div>
+<div class="step"><div class="n">2</div><div><b>Code made multi-instance safe</b><br>Socket.IO Redis adapter, timers behind a lock, alert dedup and caps in Redis, <code>seed</code> and <code>migrate deploy</code> once per deploy, a readiness endpoint. Test with 2 local API copies.</div></div>
+<div class="step"><div class="n">3</div><div><b>Second app node + tunnel</b><br>Deploy a full app stack copy on node 2 (still pointing at the old database), add <code>cloudflared</code> there. Traffic now survives an app or node failure; data is still single.</div></div>
+<div class="step"><div class="n">4</div><div><b>Files + Redis</b><br>Set up Garage or MinIO on both nodes, mirror both buckets, switch <code>S3_ENDPOINT</code>. Add Redis with Sentinel.</div></div>
+<div class="step"><div class="n">5</div><div><b>Postgres HA</b><br>Patroni + etcd (node 1, node 2, witness) + HAProxy. Rehearse restore, failover and switchback on a copy. Then do the cutover window.</div></div>
+<div class="step"><div class="n">6</div><div><b>Cluster pane for Infra</b><br>A read-only Settings pane showing node health, DB primary and lag, Redis role, storage and tunnel status. Controls come later with re-auth, logging and <code>[SECURITY]</code> alerts.</div></div>
+<div class="step"><div class="n">7</div><div><b>Break it on purpose</b><br>Power off each node in turn, kill the witness, then restore from the off-site backup into a clean machine. Fix what fails.</div></div>
+<div class="step"><div class="n">8</div><div><b>Second ISP</b><br>Add a second line (or a 4G/5G failover) when ready. Moving one box to another location is the real fix for site-level failure.</div></div>
+</div>
+
+<h2>9. What you'll own after this</h2>
+<div class="grid">
+<div class="card"><span class="tag b">Daily</span><p>Check the Cluster pane, the replication lag, and the alert emails.</p></div>
+<div class="card"><span class="tag b">Monthly</span><p>Patch the nodes one at a time, test a restore, check disk space.</p></div>
+<div class="card"><span class="tag b">Each deploy</span><p>Migrations must stay backward compatible, so the old and new version can run together during a rolling deploy.</p></div>
+</div>
+
+<h2>Not checked</h2>
+<div class="card"><ul>
+<li>Your live Coolify and Proxmox setup, versions, RAM, disks and network speed.</li>
+<li>The timers and in-memory state in the code (I listed them from the docs, not by auditing).</li>
+<li>Garage's compatibility with your upload and signing flow, and MinIO's current licence terms.</li>
+<li>Costs are rough: witness VPS about £4 to £5 a month, Cloudflare Load Balancing (optional) from about $5.</li>
+<li>Biggest risk: a wrong Patroni or etcd setup can lose data. Rehearse step 5 on a copy.</li>
+</ul></div>
+</main></body></html>
