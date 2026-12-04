@@ -193,7 +193,7 @@ test('a Designer adds a client by name alone and sees it; an Admin cannot invite
   const designerId = (await prisma.staffUser.findUniqueOrThrow({ where: { email: DESIGNER.email } })).id;
   assert.equal(second.assigned_staff_id, designerId, 'looked after by the Designer, whatever they send');
 
-  // They see their own and nobody else's, and the Admin sees them too.
+  // A Designer reads every client (read-only), so they see their own and the others; the Admin sees them too.
   const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
   assert.ok(list.some((c) => c.id === first.id), 'creator sees it');
   assert.ok(list.some((c) => c.id === OTHER.id), 'and, like every Designer, the others');
@@ -231,10 +231,10 @@ test('a Designer adds a client by name alone and sees it; an Admin cannot invite
   const designerId = (await prisma.staffUser.findUniqueOrThrow({ where: { email: DESIGNER.email } })).id;
   assert.equal(second.assigned_staff_id, designerId, 'looked after by the Designer, whatever they send');
 
-  // They see their own and nobody else's, and the Admin sees them too.
+  // A Designer reads every client (read-only), so they see their own and the others; the Admin sees them too.
   const list = (await (await call('GET', '/clients', tokens.designer)).json()) as Array<{ id: string }>;
   assert.ok(list.some((c) => c.id === first.id), 'creator sees it');
-  assert.ok(!list.some((c) => c.id === OTHER.id), 'still not others');
+  assert.ok(list.some((c) => c.id === OTHER.id), 'a Designer reads every client');
   assert.equal((await call('GET', `/clients/${first.id}`, tokens.designer)).status, 200);
   assert.equal((await call('GET', `/clients/${first.id}`, tokens.admin)).status, 200);
   // Another Designer-less role gets nothing, and an Editor cannot add.
