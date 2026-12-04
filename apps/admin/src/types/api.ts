@@ -171,6 +171,8 @@ export interface Project {
   client_name?: string;
   assigned_designer_name?: string | null;
   assigned_installer_name?: string | null;
+  /** Staff only: false for a project a Designer may open but is not on (no moving, no uploads). */
+  can_work?: boolean;
 }
 
 /** An installer's dates and pay on one project (calendar days as YYYY-MM-DD). Only the Admin and that installer ever receive it. */

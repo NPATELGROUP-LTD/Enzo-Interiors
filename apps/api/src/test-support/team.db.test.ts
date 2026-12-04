@@ -125,10 +125,13 @@ test('several designers and installers share a project; scope is membership, and
     assert.equal((await detail(token)).status, 200);
     assert.ok((await json<Array<{ id: string }>>(await call('GET', '/projects', token))).some((row) => row.id === P.team));
   }
-  for (const token of [tokens.desC, tokens.inst3]) {
-    assert.equal((await detail(token)).status, 404, 'not a member');
-    assert.ok(!(await json<Array<{ id: string }>>(await call('GET', '/projects', token))).some((row) => row.id === P.team));
-  }
+  // An Installer who is not on it never sees it. A Designer who is not on it can open it, but not change it.
+  assert.equal((await detail(tokens.inst3)).status, 404, 'not a member');
+  assert.ok(!(await json<Array<{ id: string }>>(await call('GET', '/projects', tokens.inst3))).some((row) => row.id === P.team));
+  assert.equal((await detail(tokens.desC)).status, 200, 'a Designer may look');
+  assert.ok((await json<Array<{ id: string }>>(await call('GET', '/projects', tokens.desC))).some((row) => row.id === P.team));
+  assert.equal((await call('PUT', `/projects/${P.team}`, tokens.desC, { current_stage: 'x' })).status, 403, 'but not change it');
+  assert.equal((await call('PUT', `/projects/${P.team}`, tokens.desA, { current_stage: 'Drawings out' })).status, 200, 'a member can');
   // The client's page and the dashboard follow the same scope.
   assert.equal((await call('GET', `/clients/${CLIENT.id}`, tokens.desB)).status, 200);
   assert.equal((await call('GET', `/clients/${CLIENT.id}`, tokens.inst3)).status, 200, 'INST_3 is legacy-assigned to the backfill job of this client');
@@ -145,22 +148,24 @@ test('several designers and installers share a project; scope is membership, and
   assert.equal((await add(INST_1, 'Designer')).status, 400, 'wrong role');
   assert.equal((await add(EDITOR, 'Designer')).status, 400);
 
-  // Removing someone ends their access at once.
+  // Removing someone ends their right to change it at once; they can still look.
   const desB = list.find((member) => member.staff_id === DES_B.id)!.id;
+  assert.equal((await call('PUT', `/projects/${P.team}`, tokens.desB, { current_stage: 'y' })).status, 200);
   assert.equal((await call('DELETE', `/projects/${P.team}/team/${desB}`, tokens.admin)).status, 200);
-  assert.equal((await detail(tokens.desB)).status, 404);
-  assert.equal((await detail(tokens.desA)).status, 200);
+  assert.equal((await call('PUT', `/projects/${P.team}`, tokens.desB, { current_stage: 'z' })).status, 403);
+  assert.equal((await detail(tokens.desB)).status, 200);
+  assert.equal((await call('PUT', `/projects/${P.team}`, tokens.desA, { current_stage: 'z' })).status, 200);
 });
 
 test('the legacy single-assignment columns still grant access until the backfill, which is idempotent', async () => {
-  assert.equal((await detail(tokens.desC, P.legacy)).status, 200, 'legacy designer sees it');
+  assert.equal((await call('PUT', `/projects/${P.legacy}`, tokens.desC, { current_stage: 'x' })).status, 200, 'legacy designer may change it');
   // Reading the project copied them in; removing the member clears the column too.
   const seen = (await json<Detail>(await detail(tokens.admin, P.legacy))).team;
   assert.deepEqual(seen.map((member) => [member.staff_id, member.role]), [[DES_C.id, 'Designer']]);
   assert.equal(await prisma.projectMember.count({ where: { project_id: P.legacy } }), 1);
   assert.equal((await call('DELETE', `/projects/${P.legacy}/team/${seen[0]!.id}`, tokens.admin)).status, 200);
   assert.equal((await prisma.project.findUniqueOrThrow({ where: { id: P.legacy } })).assigned_designer_id, null);
-  assert.equal((await detail(tokens.desC, P.legacy)).status, 404);
+  assert.equal((await call('PUT', `/projects/${P.legacy}`, tokens.desC, { current_stage: 'y' })).status, 403, 'no longer theirs to change');
 
   const store = new TeamStore(prisma as never);
   assert.equal(await store.backfill(P.backfill), 1);

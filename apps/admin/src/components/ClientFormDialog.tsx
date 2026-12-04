@@ -205,7 +205,7 @@ export function ClientFormDialog({
             label="Looked after by"
             value={form.assigned_staff_id}
             onChange={(event) => setForm({ ...form, assigned_staff_id: event.target.value })}
-            hint="For your records. Designers see a client through the projects assigned to them."
+            hint="For your records. Every Designer can open every client; the one looking after a client can also ask for changes and add projects."
           >
             <option value="">Nobody in particular</option>
             {(staff.data ?? []).map((member) => (

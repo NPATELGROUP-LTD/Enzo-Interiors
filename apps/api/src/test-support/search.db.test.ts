@@ -9,7 +9,7 @@ import { ADMIN, startTestApp } from './app';
 
 /**
  * The top search bar's records: a reference or a small detail finds the record and where it opens.
- * An Admin searches everything, a Designer only their own clients and projects, nobody else anything.
+ * An Admin searches everything, a Designer every client and project (no invoices, enquiries or bookings), nobody else anything.
  */
 
 let app: Awaited<ReturnType<typeof startTestApp>>;
@@ -104,13 +104,13 @@ test('an Admin finds a record by its reference or a small detail, with the addre
   assert.deepEqual(await find(tokens.admin, 'x'), [], 'too short to search');
 });
 
-test('a Designer finds only their own clients and projects, never invoices, enquiries or bookings', async () => {
+test('a Designer finds every client and project, but never invoices, enquiries or bookings', async () => {
   const walnut = await find(tokens.desA, 'Walnut');
-  assert.deepEqual(walnut.map((r) => r.id), [P.a], 'their project, not the other Designer\'s');
-  assert.deepEqual(await find(tokens.desA, `Hollowmere ${run}`), [], 'a client of someone else\'s project');
+  assert.deepEqual(walnut.map((r) => r.id).sort(), [P.a, P.b].sort(), 'their project and the other Designer\'s');
+  assert.equal((await find(tokens.desA, `Hollowmere ${run}`))[0]?.id, CLIENT_B.id, 'a client of someone else\'s project');
   assert.equal((await find(tokens.desA, `Quillfeather ${run}`))[0]?.id, CLIENT_A.id);
   for (const q of [INVOICE, BOOKING, `mabel-${run}`, `ENQ-${enquiryNo}`]) assert.deepEqual(await find(tokens.desA, q), [], `a Designer never sees ${q}`);
-  assert.deepEqual((await find(tokens.desB, 'Walnut')).map((r) => r.id), [P.b]);
+  assert.deepEqual((await find(tokens.desB, 'Walnut')).map((r) => r.id).sort(), [P.a, P.b].sort());
 });
 
 test('no search for a client, an Editor or nobody signed in', async () => {

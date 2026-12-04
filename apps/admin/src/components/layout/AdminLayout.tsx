@@ -335,7 +335,7 @@ function GroupMenu({ id, label, pages }: { id: string; label: string; pages: Bar
   );
 }
 
-/** Who reaches the CRM (clients, projects): Admin, and Designers for their assigned work. Never Editors. */
+/** Who reaches the CRM (clients, projects): Admin and Designers (every record, a Designer changing only their own work), and Installers (their own). Never Editors. */
 export const CLIENT_ROLES = ['Admin', 'Designer', 'Installer'] as const;
 /** Who edits the website: Admin and Editor. Never Designers or Installers. */
 export const CMS_ROLES = ['Admin', 'Editor'] as const;

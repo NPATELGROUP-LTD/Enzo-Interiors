@@ -643,19 +643,20 @@ All endpoints use NestJS Guards to enforce role + resource ownership. Never hard
    git push origin feature/your-feature-name
    ```
 
-6. **PR squash-merged to `develop`** (no staging environment exists yet) → QA → **`release/vX.Y.Z` cut from `develop`, stripped, PR (merge commit) → `main` → production deploy**
+6. **PR squash-merged to `develop`** → QA → release PR (merge commit) from `develop` to `main` → tag `vX.Y.Z` → `sh scripts/ha-publish.sh`
 
-### Git workflow
+### Git workflow (production is the HA cluster; `docs/production.md` has the full rules)
 
-- `main` = production only. Every push to `main` deploys via Coolify. Changes arrive only by PR from a `release/vX.Y.Z` branch (merge commit, never squash); tag each release `vX.Y.Z`. `main` holds only what production needs: the release branch runs `.github/strip-for-release.sh` (removes docs, AI/design tooling, promo-video, apps/portal, readmes) before its PR. Never merge `develop` into `main` directly.
-- `develop` = integration branch (PR required, CI green, no force-push).
+- `main` = production, the HA cluster, and the default branch. Nothing is committed to it directly: every change arrives by PR with CI green. Never force-push `main`. There is no stripping: `main` carries the same files as `develop` (docs, tooling, `infra/ha`); the app images are built per app, so repo extras never ship.
+- `develop` = integration branch (PR required, CI green, no force-push). Feature work is squash-merged here.
 - Work on `feature/`, `fix/`, `chore/`, `docs/` branches cut from `develop`, one concern each, **squash-merged** into `develop`, then deleted. No stacked PRs.
-- `hotfix/` branches are cut from `main`, PR'd to `main`, then PR'd to `develop` the same day.
-- `release/vX.Y.Z` branches: cut from `develop`, run `sh .github/strip-for-release.sh`, commit, PR to `main`, tag after merge, then delete the branch. Nothing else is committed on them.
+- **Release:** a PR from `develop` to `main` titled `release: vX.Y.Z`, merged with a **merge commit** (never squash, so `main` stays a descendant of `develop` and the next release never conflicts). After it merges, tag `vX.Y.Z` on `main`, then from a clean checkout of `main` run `sh scripts/ha-publish.sh` (tests, builds the five images, pushes them, moves the `release` tag; the nodes pick it up, see `docs/ha-auto-deploy.md`).
+- `hotfix/` branches are cut from `main`, PR'd to `main`, released at once, then `main` is merged into `develop` by PR the same day.
 - Conventional commits: `feat(api):`, `fix(web):`, `chore:`, `docs:`, imperative and specific.
-- Rollback = `git revert` the PR, never force-push `main`.
-- Pre-prod (Coolify, branch `pre-prod`, tested before `main`) uses `docker-compose.preprod.yml`: a copy of `docker-compose.yml` with its own image tags, host ports (+10000), Traefik router names, hosts from `PREPROD_*_HOST` and preprod-only aliases on the shared `coolify` network. Change both files together.
-- Local compose needs a one-time `docker network create coolify` (the compose file joins the external network Coolify/Traefik uses in production).
+- Rollback = `git revert` the PR on `main`, then publish again. Never force-push `main`.
+- `ha-preprod` is the HA rehearsal branch (`docker-compose.ha.yml`, `infra/ha`). The old single-server Coolify stack (`docker-compose.yml`, `docker-compose.preprod.yml`, `docker-compose.coolify.yml`, branch `pre-prod`) is no longer production; it is kept for local development and experiments. The old `main` (v3.7.4, Coolify) is tagged `archive/main-v3.7.4`.
+- A branch is tagged `archive/<name>` before it is deleted; restore it with `git switch -c <name> archive/<name>`.
+- Local compose needs a one-time `docker network create coolify` (the compose file joins that external network).
 
 ---
 
@@ -684,17 +685,13 @@ All endpoints use NestJS Guards to enforce role + resource ownership. Never hard
 
 ## Deployment & Environments
 
-**Branching & Deploy Strategy:**
-- `main` ← production (always deployable).
-- `develop` ← integration branch (no staging environment exists yet; nothing deploys from it).
-- `feature/*` ← short-lived branches off `develop`.
-- `hotfix/*` ← urgent fixes off `main`, merged back to both `main` and `develop`.
+**Branching & Deploy Strategy:** see Git workflow above and `docs/production.md`.
+- `main` ← production (the HA cluster; always deployable).
+- `develop` ← integration branch (nothing deploys from it).
+- `feature/*`, `fix/*`, `chore/*`, `docs/*` ← short-lived branches off `develop`.
+- `hotfix/*` ← urgent fixes off `main`, merged back into `develop` the same day.
 
-**Infrastructure:**
-- **Self-hosted:** Proxmox (home server) + Coolify (Docker PaaS).
-- **Exposure:** Cloudflare Tunnel (no inbound router ports).
-- **Monitoring:** Uptime Kuma (app uptime), Proxmox dashboard (host resources), GlitchTip (errors).
-- **Database:** PostgreSQL 16 snapshots + off-site MinIO backup.
+**Infrastructure (production):** a High-Availability cluster (Patroni PostgreSQL, Redis Sentinel, MinIO, HAProxy, two app nodes) behind Cloudflare, with images built on the laptop and pushed to ghcr.io. Plans, runbooks and recovery: `docs/production.md`, `docs/ha-guidebook.md`, `docs/ha-app-stack.md`, `docs/ha-backups.md`, `docs/ha-recovery.md`, `docs/ha-auto-deploy.md`. The older single-server Coolify stack is retired as production.
 
 See `docs/Implementation_Plan_Enzo_Interiors.md` for full deployment & QA checklists.
 

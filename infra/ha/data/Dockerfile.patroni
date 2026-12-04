@@ -1,6 +1,6 @@
-# Postgres 16 (same major as production) + Patroni. The postgres image already
+# Postgres 18 (same major as production) + Patroni. The postgres image already
 # has the PGDG apt repo, which ships patroni.
-FROM postgres:16
+FROM postgres:18
 RUN apt-get update \
  && apt-get install -y --no-install-recommends patroni python3-etcd pgbackrest curl \
  && rm -rf /var/lib/apt/lists/*

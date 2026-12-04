@@ -28,7 +28,6 @@ const TABS = [
   { id: 'library', label: 'Unit library' },
   { id: 'pricing', label: 'Pricing' },
 ];
-
 /** Draft, or Declined (the API takes the edit as a fresh draft). */
 const editable = (quote: Quote) => quote.status === 'Draft' || quote.status === 'Declined';
 

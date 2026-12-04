@@ -208,7 +208,7 @@ export class DocumentsService {
     // what they upload is theirs to see; a chat file is shared on purpose.
     const fromClient = this.access.isClient(principal);
     const share = fromClient || dto.share === 'true';
-    const project = await this.access.requireProject(principal, dto.project_id);
+    const project = await this.access.requireProjectToWork(principal, dto.project_id);
     if (project.client_id !== dto.client_id) {
       throw new BadRequestException('That project belongs to a different client');
     }
@@ -274,7 +274,7 @@ export class DocumentsService {
     if (dto.type !== undefined) patch.type = dto.type;
     if (dto.category !== undefined && dto.category !== categoryOf(document)) patch.category = await this.checkedCategory(dto.category);
     if (dto.project_id !== undefined) {
-      const project = await this.access.requireProject(principal, dto.project_id);
+      const project = await this.access.requireProjectToWork(principal, dto.project_id);
       if (project.client_id !== document.client_id) {
         throw new BadRequestException('A document can only move to another project of the same client');
       }

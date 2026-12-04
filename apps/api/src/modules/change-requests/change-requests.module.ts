@@ -77,6 +77,8 @@ export class ChangeRequestsService {
       // Installers do not edit clients, not even by asking.
       if (principal.role !== 'Designer') throw new ForbiddenException('Only a Designer can ask to change client details.');
       if (!dto.client_id) throw new BadRequestException('Choose a client.');
+      // Every Designer may open a client, but only their own clients can be asked about.
+      await this.access.assertClientAccess(principal, dto.client_id);
       const client = await this.clients.findOne(principal, dto.client_id);
       const payload: Record<string, string> = {};
       for (const key of CLIENT_FIELDS) if (dto[key] !== undefined && dto[key] !== (client[key] ?? '')) payload[key] = dto[key]!;

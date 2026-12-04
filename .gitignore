@@ -38,3 +38,5 @@ infra/ha/data/.env
 # Pre-prod stack secrets (scripts/preprod-env.mjs)
 .env.preprod
 .env.coolify
+# HA off-site backup keys
+backup.env

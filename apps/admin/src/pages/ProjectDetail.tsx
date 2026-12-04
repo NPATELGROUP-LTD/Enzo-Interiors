@@ -55,11 +55,13 @@ export function ProjectDetailPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const { isAdmin, can } = useAuth();
-  const canMove = can('Admin', 'Designer');
   const { stages: stageConfig } = useStages();
   const { data, loading, error, refetch, setData } = useQuery<ProjectDetail>(
     id ? `/projects/${id}/detail` : null,
   );
+  // A Designer opens every project but changes only their own (the API says which).
+  const lookOnly = !isAdmin && can('Designer') && data?.project.can_work === false;
+  const canMove = can('Admin', 'Designer') && !lookOnly;
   const quotes = useQuery<Quote[]>(isAdmin && id ? `/quotes?project_id=${id}` : null);
   const designers = useDesigners(isAdmin);
   const [tab, setTab] = useState('overview');
@@ -226,14 +228,16 @@ export function ProjectDetailPage() {
                   <li key={step.stage} className="flex min-w-0 flex-1 items-start last:flex-none">
                     <button
                       type="button"
-                      disabled={step.current || moving}
+                      disabled={step.current || moving || lookOnly}
                       aria-current={step.current ? 'step' : undefined}
                       aria-label={
                         step.current
                           ? `${step.stage}, current stage`
-                          : canMove
-                            ? `Move to ${step.stage}`
-                            : `Ask to move to ${step.stage}`
+                          : lookOnly
+                            ? step.stage
+                            : canMove
+                              ? `Move to ${step.stage}`
+                              : `Ask to move to ${step.stage}`
                       }
                       title={approvalStages.includes(step.stage) ? `${step.stage} (the client approves)` : step.stage}
                       onClick={() => (canMove ? void changeStage(step.stage) : setAskStage(selected ? '' : step.stage))}
@@ -277,7 +281,9 @@ export function ProjectDetailPage() {
               })}
             </ol>
 
-            {!canMove ? (
+            {lookOnly ? (
+              <p className="mt-3 text-xs text-ink-muted">You can view this project. Only the people on it, and the Admin, can change it.</p>
+            ) : !canMove ? (
               askStage ? (
                 <form onSubmit={askToMove} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_auto_auto]">
                   <Input label={`Note for the Admin about moving to ${askStage} (optional)`} name="note" maxLength={1000} />
@@ -310,7 +316,7 @@ export function ProjectDetailPage() {
                 onChange={setTab}
               />
             </div>
-            {tab === 'documents' ? (
+            {tab === 'documents' && !lookOnly ? (
               <Button
                 className="shrink-0"
                 icon={<UploadSimple size={15} aria-hidden="true" />}
@@ -402,7 +408,11 @@ export function ProjectDetailPage() {
             <DocumentsTable
               documents={documents}
               onChanged={refetch}
-              emptyMessage="Plans, contracts and mood boards for this project appear here."
+              emptyMessage={
+                lookOnly
+                  ? 'Files on this project are only shown to the people on it, and the Admin.'
+                  : 'Plans, contracts and mood boards for this project appear here.'
+              }
             />
           ) : null}
           <UploadDialog
