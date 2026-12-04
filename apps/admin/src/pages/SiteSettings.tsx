@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   ArrowSquareOut,
   Bank,
+  CaretLeft,
   CaretRight,
   CalendarBlank,
   Clock,
@@ -157,7 +158,8 @@ export function SiteSettingsPage() {
     () => window.matchMedia('(min-width: 1024px)').matches,
   );
   if (!section) return wide && groups[0]?.sections[0] ? <Navigate to={`/settings/${groups[0].sections[0].id}`} replace /> : <SettingsIndex groups={groups} />;
-  if (!settingsSections(isInfra).some((row) => row.id === section)) return <Navigate to="/settings" replace />;
+  const current = settingsSections(isInfra).find((row) => row.id === section);
+  if (!current) return <Navigate to="/settings" replace />;
 
   let pane: ReactNode;
   if (section === 'health') pane = <Health />;
@@ -175,6 +177,18 @@ export function SiteSettingsPage() {
 
   return (
     <SettingsShell label="Settings" groups={groups} active={section} to={(id) => `/settings/${id}`}>
+      {/* A phone has no sidebar: name the pane and give the way back to the list. */}
+      <div className="-mt-1 mb-4 flex items-center gap-2 lg:hidden">
+        <Link
+          to="/settings"
+          className="-ml-1.5 flex min-h-11 items-center gap-0.5 rounded-[7px] pl-1 pr-2 text-sm font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink"
+        >
+          <CaretLeft size={16} aria-hidden="true" />
+          Settings
+        </Link>
+        <span aria-hidden="true" className="text-ink-muted">/</span>
+        <span aria-hidden="true" className="text-sm font-semibold text-ink">{current.label}</span>
+      </div>
       {pane}
     </SettingsShell>
   );

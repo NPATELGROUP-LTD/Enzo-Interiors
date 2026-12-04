@@ -573,7 +573,7 @@ export function AdminLayout() {
     <Desktop
       appName="Enzo Interiors"
       pages={pages}
-      search={<SearchPalette actions={{ isAdmin, clients: canSeeClients, cms: canCms, unpublished, publishAll: () => void publishAll(), toggleTheme, signOut: logout }} />}
+      search={<SearchPalette actions={{ isAdmin, isInfra, clients: canSeeClients, cms: canCms, unpublished, publishAll: () => void publishAll(), toggleTheme, signOut: logout }} />}
       settingsTo={canSettings ? '/settings' : '/account'}
       menus={
         <>
